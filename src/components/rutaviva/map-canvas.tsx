@@ -49,23 +49,25 @@ function singularIcon(categoryId: string): L.DivIcon {
 
 /**
  * Escala gradual de los pines según el nivel de zoom (petición de la usuaria,
- * 25-nov-2026): al alejar el mapa para ver más territorio los pines se
- * encojen y dejan de saturarse entre ellos; al acercar recuperan su tamaño
- * normal. La escala se publica en la variable CSS --rv-pin-scale del
- * contenedor del mapa y .rv-pin-scale (globals.css) la aplica con el origen
- * de la transformación en la punta del pin, sin recalcular iconos de Leaflet
- * (barato con pellizco, botones +/− y flyTo).
+ * 25-nov-2026 · segunda ronda 29-nov: «necesito más reducción»): al alejar el
+ * mapa para ver más territorio los pines se encojen y dejan de saturarse
+ * entre ellos; al acercar recuperan su tamaño normal. La escala se publica en
+ * la variable CSS --rv-pin-scale del contenedor del mapa y .rv-pin-scale
+ * (globals.css) la aplica con el origen de la transformación en la punta del
+ * pin, sin recalcular iconos de Leaflet (barato con pellizco, botones +/− y
+ * flyTo).
  *
- * Curva: zoom ≤ 10 → 0.5 (mínimo) · zoom ≥ 16 → 1.0 (tamaño completo) ·
- * interpolación lineal entre ambos.
+ * Curva (29-nov): zoom ≤ 10 → 0.3 (mínimo) · zoom ≥ 17 → 1.0 (tamaño
+ * completo) · cada nivel de zoom intermedio resta 0.1 de escala (16→0.9,
+ * 15→0.8 … 11→0.4).
  */
 function PinScaleController() {
   const map = useMap();
   useEffect(() => {
     const applyScale = () => {
       const z = map.getZoom();
-      const t = Math.min(1, Math.max(0, (z - 10) / 6));
-      const scale = 0.5 + t * 0.5;
+      const t = Math.min(1, Math.max(0, (z - 10) / 7));
+      const scale = 0.3 + t * 0.7;
       map.getContainer().style.setProperty("--rv-pin-scale", scale.toFixed(3));
     };
     applyScale();

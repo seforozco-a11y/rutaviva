@@ -187,10 +187,10 @@
 }
 /* Envoltorio que escala el pin con el zoom del mapa: PinScaleController
    (map-canvas.tsx) escribe --rv-pin-scale en el contenedor de Leaflet
-   (0.5 alejado → 1.0 acercado) y aquí se aplica con el origen de la
-   transformación en la punta del pin (el vértice del rombo tras rotar -45°
-   cae en x=15, y≈36 del cuadro de 30px), así el pin se encoge "en el sitio"
-   sin despegarse del lugar que marca. */
+   (0.3 alejado → 1.0 acercado; −0.1 por nivel entre zoom 10 y 17) y aquí se
+   aplica con el origen de la transformación en la punta del pin (el vértice
+   del rombo tras rotar -45° cae en x=15, y≈36 del cuadro de 30px), así el
+   pin se encoge "en el sitio" sin despegarse del lugar que marca. */
 .rv-pin-scale {
   width: 30px;
   height: 30px;
