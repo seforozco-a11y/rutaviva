@@ -28,18 +28,55 @@ type MapCanvasProps = {
  * Pin de lugar singular: color e icono según la categoría (playa, mirador,
  * monumento…). Sin estrellas: la calificación de los usuarios solo se muestra
  * en la hoja de detalle del lugar.
+ *
+ * El pin vive dentro de `.rv-pin-scale`, el envoltorio que se encoge
+ * gradualmente al alejar el zoom (ver PinScaleController) manteniendo la
+ * punta clavada en el lugar que marca.
  */
 function singularIcon(categoryId: string): L.DivIcon {
   const v = categoryVisual(categoryId);
   return L.divIcon({
     className: "rv-icon",
     html:
+      `<div class="rv-pin-scale">` +
       `<div class="rv-pin" style="background:${v.fg}">` +
       categorySvg(categoryId, { className: "rv-pin-ico", style: "color:#fff" }) +
-      `</div>`,
+      `</div></div>`,
     iconSize: [30, 30],
     iconAnchor: [15, 27],
   });
+}
+
+/**
+ * Escala gradual de los pines según el nivel de zoom (petición de la usuaria,
+ * 25-nov-2026): al alejar el mapa para ver más territorio los pines se
+ * encojen y dejan de saturarse entre ellos; al acercar recuperan su tamaño
+ * normal. La escala se publica en la variable CSS --rv-pin-scale del
+ * contenedor del mapa y .rv-pin-scale (globals.css) la aplica con el origen
+ * de la transformación en la punta del pin, sin recalcular iconos de Leaflet
+ * (barato con pellizco, botones +/− y flyTo).
+ *
+ * Curva: zoom ≤ 10 → 0.5 (mínimo) · zoom ≥ 16 → 1.0 (tamaño completo) ·
+ * interpolación lineal entre ambos.
+ */
+function PinScaleController() {
+  const map = useMap();
+  useEffect(() => {
+    const applyScale = () => {
+      const z = map.getZoom();
+      const t = Math.min(1, Math.max(0, (z - 10) / 6));
+      const scale = 0.5 + t * 0.5;
+      map.getContainer().style.setProperty("--rv-pin-scale", scale.toFixed(3));
+    };
+    applyScale();
+    map.on("zoom", applyScale);
+    map.on("zoomend", applyScale);
+    return () => {
+      map.off("zoom", applyScale);
+      map.off("zoomend", applyScale);
+    };
+  }, [map]);
+  return null;
 }
 
 const USER_ICON = L.divIcon({
@@ -132,6 +169,7 @@ export function MapCanvas({
       />
       <SizeInvalidator />
       <FocusController focus={focus} />
+      <PinScaleController />
       <MapControls origin={origin} />
 
       {origin && (
