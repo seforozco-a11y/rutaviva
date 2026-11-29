@@ -1358,3 +1358,14 @@ Task 41: El usuario pidió un respaldo de la base en el disco de su PC para perc
 - E2E DEV (360×740): 14→1.0/1.0/auto ✓ · 13→0.85/1.0 · 12→0.7/1.0 · 11→0.55/0.6 (fantasmas) · 10→0.4/0.2 · 9→0.4/0.0/none ✓ · clic REAL con mouse en pin invisible → NO abre ficha ✓ · zoom in → clic en pin visible → ficha ✓ · capturas /tmp/rv-v3-z11-ghost.png (desvaneciéndose), rv-v3-z9-gone.png (sin pines), rv-v3-z14-big.png (grandes) · 0 errores · lint limpio.
 - DEPLOY: READY (alias rutaviva-seven.vercel.app). E2E PRODUCCIÓN: 14→1.0/1.0/auto con 72 pines ✓ · 9→0.4/0.0/none + captura limpia ✓ · clic pin visible → ficha ✓ · 0 errores.
 - PENDIENTE: lanzamiento de Producción en Play Console (acceso concedido hoy por Google) — la usuaria aún no confirma el envío.
+
+## Cuarta ronda de pines — desaparecen antes, más pequeños al alejar y AÚN más grandes al acercar (29 nov 2026)
+
+- La usuaria revisó la 3.ª ronda y pidió la 4.ª: «que los pines desaparezcan antes (también más pequeños) y que sean aún más grandes al acercar».
+- IMPLEMENTACIÓN (commit `311f511`, solo fórmula + comentarios en map-canvas.tsx y globals.css):
+  · Tamaño: al acercar (zoom ≥ 14) crecen +0.15 por nivel con TECHO 1.5 (15→1.15 · 16→1.3 · 17→1.45 — antes eran fijos en 1.0); al alejar −0.18 por nivel con SUELO 0.25 (13→0.82 · 12→0.64 · 11→0.46 · 10→0.28 — antes −0.15 con suelo 0.4).
+  · Opacidad: 1.0 hasta zoom 12; desvanecido lineal hasta DESAPARECER en 10.5 (11→0.33 · 11.5→0.67 — antes desaparecían en 9.5). Pin invisible sigue sin capturar toques (--rv-pin-pe: none).
+- E2E DEV (360×740): 14→1.000/1.000 ✓ · 15→1.150 ✓ · 16→1.300 ✓ · 13→0.820 · 12→0.640/1.0 · 11→0.460/0.333 · 10→0.280/0.000 + pointer-events none ✓ · 9→0.250/0.000 ✓ · clic en pin a z14 → ficha «Mercado Municipal» ✓ · 0 errores · lint limpio.
+- DEPLOY: `dpl_FaFta6kZCK7t3VoUxbQpWpPBVC7e` READY → alias rutaviva-seven.vercel.app. E2E PRODUCCIÓN: inicial 1.000/1.000 con 72 pines ✓ · curva completa medida contra el zoom real de los tiles (15→1.15 · 14→1.0 · 13→0.82 · 12→0.64 · 11→0.46/0.33 · 10→0.28/0/none · 9→0.25/0/none · 8→0.25/0/none) ✓ · clic en pin → ficha «Monumento al Pez Vela» ✓ · 0 errores página/consola.
+- Detalle técnico: el zoom real se leyó del z de las URLs de tile (img.leaflet-tile → /{z}/x/y.png) porque el objeto map de Leaflet no está expuesto en window.
+- PENDIENTE: lanzamiento de Producción en Play Console (acceso concedido 29-nov) — la usuaria aún no confirma el envío. Fase 2 del blindaje (service worker offline) para otra sesión.
