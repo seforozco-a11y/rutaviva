@@ -1369,3 +1369,14 @@ Task 41: El usuario pidió un respaldo de la base en el disco de su PC para perc
 - DEPLOY: `dpl_FaFta6kZCK7t3VoUxbQpWpPBVC7e` READY → alias rutaviva-seven.vercel.app. E2E PRODUCCIÓN: inicial 1.000/1.000 con 72 pines ✓ · curva completa medida contra el zoom real de los tiles (15→1.15 · 14→1.0 · 13→0.82 · 12→0.64 · 11→0.46/0.33 · 10→0.28/0/none · 9→0.25/0/none · 8→0.25/0/none) ✓ · clic en pin → ficha «Monumento al Pez Vela» ✓ · 0 errores página/consola.
 - Detalle técnico: el zoom real se leyó del z de las URLs de tile (img.leaflet-tile → /{z}/x/y.png) porque el objeto map de Leaflet no está expuesto en window.
 - PENDIENTE: lanzamiento de Producción en Play Console (acceso concedido 29-nov) — la usuaria aún no confirma el envío. Fase 2 del blindaje (service worker offline) para otra sesión.
+
+## Quinta ronda de pines — desaparecen aún antes y más pequeños al alejar (29 nov 2026)
+
+- La usuaria revisó la 4.ª ronda y pidió MÁS reducción: «que los pines desaparezcan antes (también más pequeños), y al acercar así está bien el tamaño actual» → solo se tocó el lado del ALEJAMIENTO.
+- IMPLEMENTACIÓN (commit `f4ad1ff`, solo fórmula + comentarios en map-canvas.tsx y globals.css):
+  · Desaparición adelantada un nivel: opacidad 1.0 hasta zoom 12 y desvanecido RÁPIDO entre 12 y 11.5 → desaparecen en 11.5 (antes 10.5). Con botones: z12 normal, z11 ya invisible.
+  · Tamaño mínimo más pequeño: suelo 0.25 → 0.15 y pendiente −0.18 → −0.22 por nivel (13→0.78 · 12→0.56 · 11→0.34 · 10→0.15).
+  · Al acercar SIN CAMBIOS: +0.15/nivel desde 14 con techo 1.5 (15→1.15 · 16→1.3 · 17→1.45).
+- E2E DEV (360×740): 14→1.000/1.000 ✓ · 13→0.780/1.0 · 12→0.560/1.0 · 11→0.340/0.000 + pointer-events none ✓ · 10→0.150/0.000 ✓ · 9 y 8→0.150/0.000 ✓ · clic en pin a z14 → ficha «Mercado Municipal» ✓ · 0 errores · lint limpio.
+- DEPLOY: `dpl_` (rutaviva-ctqmdskjv) READY → alias rutaviva-seven.vercel.app. E2E PRODUCCIÓN: inicial 1.000/1.000 con 72 pines ✓ · curva completa contra el z real de los tiles (13→0.78 · 12→0.56 · 11→0.34/0/none · 10→0.15/0/none · 9→0.15/0/none) ✓ · regreso 11→0.34/0 ✓ · clic en pin a z14 → ficha «Monumento al Pez Vela» ✓ · 0 errores página/consola.
+- PENDIENTE: lanzamiento de Producción en Play Console (acceso concedido 29-nov) — la usuaria aún no confirma el envío. Fase 2 del blindaje (service worker offline) para otra sesión.
