@@ -1340,3 +1340,11 @@ Task 41: El usuario pidió un respaldo de la base en el disco de su PC para perc
 - Correo de Google a la propietaria: «Congratulations! Your app has been granted Google Play production access» para RutaViva (com.rutaviva.colima). La solicitud enviada el 21/nov fue aprobada (respondió en ~8 días). Advertencia estándar del correo: probar bien antes de publicar (ya hecho: 12+ verificadores × 14 días + fix GPS 1.0.6).
 - RUTAVIVA-ESTADO.md actualizado: objetivo pasa de «esperar Google» a «LANZAR A PRODUCCIÓN» (biblioteca 1.0.6 v7 + notas es-419 + lanzar; el envío pasa revisión normal de Google).
 - SIGUIENTE: usuaria crea la versión de Producción con guía pantalla por pantalla; verificar Alpha (1.0.6 v7 disponible para verificadores); banner comerciante; fase 2 del blindaje (service worker) si queda tiempo.
+
+## Segunda ronda de pines escalables — «necesito más reducción» (29 nov 2026)
+
+- La usuaria revisó la primera versión en producción y pidió MÁS reducción (misma regla: más territorio = pines más pequeños).
+- Nueva curva (commit `5fa5eab`): mínimo 0.5 → **0.3** · tamaño completo solo en zoom **≥17** (antes ≥16) · escala = 0.3 + 0.7×clamp((z−10)/7) → −0.1 por nivel: 16→0.9 · 15→0.8 · 14→0.7 · 13→0.6 · 12→0.5 · 11→0.4 · 10→0.3. Solo cambió el fórmula + comentarios (map-canvas.tsx y globals.css).
+- E2E DEV: 14→0.700 ✓ · 10→0.300 ✓ · 17→1.000 ✓ · clic en pin encogido → ficha ✓ · 0 errores · lint limpio.
+- DEPLOY: `dpl_GVCnfvAY` → reemplazado por deploy nuevo READY (alias rutaviva-seven.vercel.app). E2E PRODUCCIÓN: var 0.700 al entrar (zoom 14, 72 pines) ✓ · zoom 10 → 0.300 ✓ captura /tmp/rv-prod-z10-v2.png · clic en pin → «Reseñas de viajeros» ✓ · 0 errores página/consola.
+- CONTEXTO PLAY: el mismo día llegó el correo de Google CONCEDIENDO acceso a producción → usuaria guiada para lanzar 1.0.6 v7 en Producción (biblioteca + notas es-419 + lanzar). Este ajuste web va dentro de la APK al cerrar/reabrir.
