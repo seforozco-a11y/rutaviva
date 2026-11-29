@@ -48,27 +48,33 @@ function singularIcon(categoryId: string): L.DivIcon {
 }
 
 /**
- * Escala gradual de los pines según el nivel de zoom (petición de la usuaria,
- * 25-nov-2026 · segunda ronda 29-nov: «necesito más reducción»): al alejar el
- * mapa para ver más territorio los pines se encojen y dejan de saturarse
- * entre ellos; al acercar recuperan su tamaño normal. La escala se publica en
- * la variable CSS --rv-pin-scale del contenedor del mapa y .rv-pin-scale
- * (globals.css) la aplica con el origen de la transformación en la punta del
- * pin, sin recalcular iconos de Leaflet (barato con pellizco, botones +/− y
- * flyTo).
+ * Escala y desvanecido de los pines según el nivel de zoom (petición de la
+ * usuaria, 25-nov-2026 · 2.ª ronda 29-nov «más reducción» · 3.ª ronda 29-nov
+ * «al inicio grandes y al alejar se encogen y/o desaparecen»): acercado
+ * (menos territorio) los pines están GRANDES; al alejar se encogen
+ * gradualmente y se desvanecen hasta desaparecer. La escala y la opacidad se
+ * publican en las variables CSS --rv-pin-scale / --rv-pin-opacity del
+ * contenedor del mapa y .rv-pin-scale (globals.css) las aplica con el origen
+ * de la transformación en la punta del pin, sin recalcular iconos de Leaflet
+ * (barato con pellizco, botones +/− y flyTo).
  *
- * Curva (29-nov): zoom ≤ 10 → 0.3 (mínimo) · zoom ≥ 17 → 1.0 (tamaño
- * completo) · cada nivel de zoom intermedio resta 0.1 de escala (16→0.9,
- * 15→0.8 … 11→0.4).
+ * Curva (29-nov, 3.ª ronda):
+ * · Tamaño: zoom ≥ 14 → 1.0 (30 px, la vista inicial); al alejar resta 0.15
+ *   por nivel (13→0.85 · 12→0.7 · 11→0.55 · 10→0.4) con suelo de 0.4.
+ * · Opacidad: 1.0 hasta zoom 12; desvanecido lineal hasta desaparecer a 9.5
+ *   (10→0.2 · 11→0.6). Pin invisible no captura toques (--rv-pin-pe: none).
  */
 function PinScaleController() {
   const map = useMap();
   useEffect(() => {
     const applyScale = () => {
       const z = map.getZoom();
-      const t = Math.min(1, Math.max(0, (z - 10) / 7));
-      const scale = 0.3 + t * 0.7;
-      map.getContainer().style.setProperty("--rv-pin-scale", scale.toFixed(3));
+      const scale = z >= 14 ? 1 : Math.max(0.4, 1 - (14 - z) * 0.15);
+      const opacity = Math.min(1, Math.max(0, (z - 9.5) / 2.5));
+      const style = map.getContainer().style;
+      style.setProperty("--rv-pin-scale", scale.toFixed(3));
+      style.setProperty("--rv-pin-opacity", opacity.toFixed(3));
+      style.setProperty("--rv-pin-pe", opacity <= 0.02 ? "none" : "auto");
     };
     applyScale();
     map.on("zoom", applyScale);
