@@ -1380,3 +1380,15 @@ Task 41: El usuario pidió un respaldo de la base en el disco de su PC para perc
 - E2E DEV (360×740): 14→1.000/1.000 ✓ · 13→0.780/1.0 · 12→0.560/1.0 · 11→0.340/0.000 + pointer-events none ✓ · 10→0.150/0.000 ✓ · 9 y 8→0.150/0.000 ✓ · clic en pin a z14 → ficha «Mercado Municipal» ✓ · 0 errores · lint limpio.
 - DEPLOY: `dpl_` (rutaviva-ctqmdskjv) READY → alias rutaviva-seven.vercel.app. E2E PRODUCCIÓN: inicial 1.000/1.000 con 72 pines ✓ · curva completa contra el z real de los tiles (13→0.78 · 12→0.56 · 11→0.34/0/none · 10→0.15/0/none · 9→0.15/0/none) ✓ · regreso 11→0.34/0 ✓ · clic en pin a z14 → ficha «Monumento al Pez Vela» ✓ · 0 errores página/consola.
 - PENDIENTE: lanzamiento de Producción en Play Console (acceso concedido 29-nov) — la usuaria aún no confirma el envío. Fase 2 del blindaje (service worker offline) para otra sesión.
+
+## Sexta ronda de pines — un poco más de reducción (29 nov 2026)
+
+- La usuaria revisó la 5.ª ronda («muy bien») y pidió UN POCO MÁS: «que los pines desaparezcan antes (también más pequeños), y al acercar así está bien el tamaño actual» → mismo patrón, un nivel más de desaparición; solo se tocó el lado del ALEJAMIENTO.
+- IMPLEMENTACIÓN (commit `8b107e5`, solo fórmula + comentarios en map-canvas.tsx y globals.css):
+  · Desaparición adelantada otro nivel: opacidad 1.0 hasta zoom 13 y desvanecido RÁPIDO entre 13 y 12.5 → desaparecen en 12.5 (antes 11.5). Con botones: z13 normal (y algo más pequeño), z12 ya invisible.
+  · Tamaño mínimo aún más pequeño: suelo 0.15 → 0.10 y pendiente −0.22 → −0.26 por nivel (13→0.74 · 12→0.48 · 11→0.22 · 10→0.10).
+  · Al acercar SIN CAMBIOS: +0.15/nivel desde 14 con techo 1.5 (15→1.15 · 16→1.3 · 17→1.45).
+- E2E DEV (360×740): 14→1.000/1.000 ✓ · 13→0.740/1.0 · 12→0.480/0.000 + pointer-events none ✓ · 11→0.220/0.000 ✓ · 10 y 9→0.100/0.000 ✓ · clic en pin a z14 → ficha «Mercado Municipal» ✓ · 0 errores · lint limpio.
+- DEPLOY: rutaviva-h3o0lshw2 READY → alias rutaviva-seven.vercel.app. E2E PRODUCCIÓN (72 pines): 14→1.000/1.000 ✓ · curva completa contra el z real de los tiles (13→0.74/1.0 · 12→0.48/0/none · 11→0.22/0/none · 10→0.10/0/none · 9→0.10/0/none) ✓ · pasada limpia tras recarga: clic en pin VISIBLE a z14 → ficha «Monumento al Pez Vela» ✓ · 0 errores página/consola.
+- LECCIÓN E2E: un dispatch sintético de MouseEvent IGNORA pointer-events:none (no pasa por hit-testing) → durante la curva, un clic de prueba en pin invisible abrió la ficha y tapó los botones; en pasada limpia tras recarga se verificó el clic en pin VISIBLE. El toque FÍSICO sí respeta pointer-events (verificado con clic real en la 3.ª ronda).
+- PENDIENTE: lanzamiento de Producción en Play Console (acceso concedido 29-nov) — la usuaria aún no confirma el envío. Fase 2 del blindaje (service worker offline) para otra sesión.
