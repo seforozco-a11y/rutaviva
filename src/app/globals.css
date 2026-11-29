@@ -188,7 +188,7 @@
 /* Envoltorio que escala y desvanece el pin con el zoom del mapa:
    PinScaleController (map-canvas.tsx) escribe --rv-pin-scale y
    --rv-pin-opacity en el contenedor de Leaflet (al acercar crece con techo
-   1.5; pequeño y desvanecido al alejar; invisible por debajo de zoom 10.5)
+   1.5; pequeño y desvanecido al alejar; invisible por debajo de zoom 11.5)
    y aquí se aplica con el origen de la transformación en la punta del pin
    (el vértice del rombo tras rotar -45° cae en x=15, y≈36 del cuadro de
    30px), así el pin crece o se encoge "en el sitio" sin despegarse del
