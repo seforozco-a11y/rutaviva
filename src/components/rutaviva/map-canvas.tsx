@@ -57,13 +57,13 @@ function singularIcon(categoryId: string): L.DivIcon {
  * aplica con el origen de la transformación en la punta del pin, sin
  * recalcular iconos de Leaflet (barato con pellizco, botones +/− y flyTo).
  *
- * Curva (29-nov, 5.ª ronda «más reducción: desaparecen antes y más pequeños
- * al alejar; el tamaño al acercar se queda como está»):
+ * Curva (29-nov, 6.ª ronda «un poco más de reducción: desaparecen antes y
+ * más pequeños al alejar; el tamaño al acercar se queda como está»):
  * · Tamaño: desde zoom 14 crecen +0.15 por nivel con techo 1.5 (15→1.15 ·
- *   16→1.3 · 17→1.45, sin cambios desde la 4.ª ronda); al alejar restan 0.22
- *   por nivel con suelo 0.15 (13→0.78 · 12→0.56 · 11→0.34 · 10→0.15).
- * · Opacidad: 1.0 hasta zoom 12; desvanecido rápido entre 12 y 11.5;
- *   desaparecen en 11.5, un nivel antes que en la 4.ª ronda (10.5). Pin
+ *   16→1.3 · 17→1.45, sin cambios); al alejar restan 0.26 por nivel con
+ *   suelo 0.10 (13→0.74 · 12→0.48 · 11→0.22 · 10→0.10).
+ * · Opacidad: 1.0 hasta zoom 13; desvanecido rápido entre 13 y 12.5;
+ *   desaparecen en 12.5, un nivel antes que en la 5.ª ronda (11.5). Pin
  *   invisible no captura toques (--rv-pin-pe: none).
  */
 function PinScaleController() {
@@ -74,8 +74,8 @@ function PinScaleController() {
       const scale =
         z >= 14
           ? Math.min(1.5, 1 + (z - 14) * 0.15)
-          : Math.max(0.15, 1 - (14 - z) * 0.22);
-      const opacity = Math.min(1, Math.max(0, (z - 11.5) / 0.5));
+          : Math.max(0.1, 1 - (14 - z) * 0.26);
+      const opacity = Math.min(1, Math.max(0, (z - 12.5) / 0.5));
       const style = map.getContainer().style;
       style.setProperty("--rv-pin-scale", scale.toFixed(3));
       style.setProperty("--rv-pin-opacity", opacity.toFixed(3));
