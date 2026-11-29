@@ -49,28 +49,33 @@ function singularIcon(categoryId: string): L.DivIcon {
 
 /**
  * Escala y desvanecido de los pines según el nivel de zoom (petición de la
- * usuaria, 25-nov-2026 · 2.ª ronda 29-nov «más reducción» · 3.ª ronda 29-nov
- * «al inicio grandes y al alejar se encogen y/o desaparecen»): acercado
- * (menos territorio) los pines están GRANDES; al alejar se encogen
- * gradualmente y se desvanecen hasta desaparecer. La escala y la opacidad se
- * publican en las variables CSS --rv-pin-scale / --rv-pin-opacity del
- * contenedor del mapa y .rv-pin-scale (globals.css) las aplica con el origen
- * de la transformación en la punta del pin, sin recalcular iconos de Leaflet
- * (barato con pellizco, botones +/− y flyTo).
+ * usuaria, 25-nov-2026 · rondas 2-4 del 29-nov): acercado (menos territorio)
+ * los pines están GRANDES y siguen creciendo al acercar más; al alejar se
+ * encogen, se desvanecen y desaparecen pronto para no tapar el mapa. La
+ * escala y la opacidad se publican en las variables CSS --rv-pin-scale /
+ * --rv-pin-opacity del contenedor del mapa y .rv-pin-scale (globals.css) las
+ * aplica con el origen de la transformación en la punta del pin, sin
+ * recalcular iconos de Leaflet (barato con pellizco, botones +/− y flyTo).
  *
- * Curva (29-nov, 3.ª ronda):
- * · Tamaño: zoom ≥ 14 → 1.0 (30 px, la vista inicial); al alejar resta 0.15
- *   por nivel (13→0.85 · 12→0.7 · 11→0.55 · 10→0.4) con suelo de 0.4.
- * · Opacidad: 1.0 hasta zoom 12; desvanecido lineal hasta desaparecer a 9.5
- *   (10→0.2 · 11→0.6). Pin invisible no captura toques (--rv-pin-pe: none).
+ * Curva (29-nov, 4.ª ronda «desaparecen antes y más pequeños al alejar;
+ * aún más grandes al acercar»):
+ * · Tamaño: desde zoom 14 crecen +0.15 por nivel con techo 1.5 (15→1.15 ·
+ *   16→1.3 · 17→1.45); al alejar restan 0.18 por nivel con suelo 0.25
+ *   (13→0.82 · 12→0.64 · 11→0.46 · 10→0.28).
+ * · Opacidad: 1.0 hasta zoom 12; desvanecido lineal hasta desaparecer en
+ *   10.5 (11→0.33 · 11.5→0.67), antes que en la 3.ª ronda (9.5). Pin
+ *   invisible no captura toques (--rv-pin-pe: none).
  */
 function PinScaleController() {
   const map = useMap();
   useEffect(() => {
     const applyScale = () => {
       const z = map.getZoom();
-      const scale = z >= 14 ? 1 : Math.max(0.4, 1 - (14 - z) * 0.15);
-      const opacity = Math.min(1, Math.max(0, (z - 9.5) / 2.5));
+      const scale =
+        z >= 14
+          ? Math.min(1.5, 1 + (z - 14) * 0.15)
+          : Math.max(0.25, 1 - (14 - z) * 0.18);
+      const opacity = Math.min(1, Math.max(0, (z - 10.5) / 1.5));
       const style = map.getContainer().style;
       style.setProperty("--rv-pin-scale", scale.toFixed(3));
       style.setProperty("--rv-pin-opacity", opacity.toFixed(3));
