@@ -1392,3 +1392,14 @@ Task 41: El usuario pidió un respaldo de la base en el disco de su PC para perc
 - DEPLOY: rutaviva-h3o0lshw2 READY → alias rutaviva-seven.vercel.app. E2E PRODUCCIÓN (72 pines): 14→1.000/1.000 ✓ · curva completa contra el z real de los tiles (13→0.74/1.0 · 12→0.48/0/none · 11→0.22/0/none · 10→0.10/0/none · 9→0.10/0/none) ✓ · pasada limpia tras recarga: clic en pin VISIBLE a z14 → ficha «Monumento al Pez Vela» ✓ · 0 errores página/consola.
 - LECCIÓN E2E: un dispatch sintético de MouseEvent IGNORA pointer-events:none (no pasa por hit-testing) → durante la curva, un clic de prueba en pin invisible abrió la ficha y tapó los botones; en pasada limpia tras recarga se verificó el clic en pin VISIBLE. El toque FÍSICO sí respeta pointer-events (verificado con clic real en la 3.ª ronda).
 - PENDIENTE: lanzamiento de Producción en Play Console (acceso concedido 29-nov) — la usuaria aún no confirma el envío. Fase 2 del blindaje (service worker offline) para otra sesión.
+
+## Séptima ronda de pines — el encogido empieza antes, desaparición intacta (29 nov 2026)
+
+- La usuaria revisó la 6.ª ronda («muy bien») y afinó: «un poco más de reducción y que EMPIECE A ENCOGER ANTES; la desaparición quedó perfecta; al acercar así está bien el tamaño actual» → solo cambió la PENDIENTE del tamaño al alejar.
+- IMPLEMENTACIÓN (commit `47c307d`, solo fórmula + comentarios en map-canvas.tsx; globals.css sin cambios):
+  · Encogido más temprano y fuerte: pendiente −0.26 → −0.40 por nivel con suelo 0.10 → el PRIMER alejamiento ya baja a 60% (13→0.60 · 12→0.20 · 11→0.10 · 10→0.10; antes 13→0.74 · 12→0.48 · 11→0.22).
+  · DESAPARICIÓN INTACTA (la usuaria la aprobó): opacidad 1.0 hasta zoom 13, desvanecido 13→12.5, desaparecen en 12.5.
+  · TAMAÑO AL ACERCAR INTACTO: +0.15/nivel desde 14 con techo 1.5 (15→1.15 · 16→1.3 · 17→1.45).
+- E2E DEV (360×740): 14→1.000/1.000 ✓ · 13→0.600/1.000 (encogido temprano, opacidad total) ✓ · 12→0.200/0.000 + pointer-events none ✓ · 11→0.100/0.000 ✓ · 10→0.100 ✓ · regreso z14 (tileZ real)→1.000/1.000 ✓ · clic en pin → ficha «Mercado Municipal» ✓ · 0 errores · lint limpio.
+- DEPLOY: rutaviva-5no71qu3a READY → alias rutaviva-seven.vercel.app. E2E PRODUCCIÓN (72 pines): 14→1.000/1.000 ✓ · curva contra el z real de los tiles (13→0.600/1.0 · 12→0.200/0/none · 11→0.100/0/none) ✓ · pasada limpia tras recarga: clic en pin VISIBLE a z14 → ficha «Monumento al Pez Vela» ✓ · 0 errores página/consola.
+- PENDIENTE: lanzamiento de Producción en Play Console (acceso concedido 29-nov) — la usuaria aún no confirma el envío. Fase 2 del blindaje (service worker offline) para otra sesión.
