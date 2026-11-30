@@ -57,13 +57,18 @@ function singularIcon(categoryId: string): L.DivIcon {
  * aplica con el origen de la transformación en la punta del pin, sin
  * recalcular iconos de Leaflet (barato con pellizco, botones +/− y flyTo).
  *
- * Curva (29-nov, 8.ª ronda «seguimos reduciendo porque me saturan la vista:
- * la disminución inicia desde el zoom máximo del mapa y termina más diminuta»
- * — captura de la usuaria a zoom máximo donde los pines a 1.5 le saturaban):
- * · Tamaño: UNA SOLA CURVA DESCENDENTE — techo 1.0 en el zoom máximo (≥ 18;
- *   antes crecía hasta 1.5 acercado) y disminución continua al alejar,
- *   −0.16 por nivel con suelo 0.05 (17→0.84 · 16→0.68 · 15→0.52 · 14→0.36 ·
- *   13→0.20 · ≤12.5→0.05).
+ * Curva (30-nov, 9.ª ronda «se ve muy solo el mapa (pocos lugares); con el
+ * tiempo esta sería la configuración ideal cuando agreguemos más lugares, por
+ * lo pronto déjalo más grande el pin, no tan grande como estaba antes de este
+ * último cambio — término medio de estas dos medidas»): TÉRMINO MEDIO EXACTO
+ * entre la curva de la 7.ª ronda (1.5 acercado, −0.40/nivel al alejar) y la
+ * de la 8.ª (techo 1.0, −0.16/nivel) en cada nivel:
+ * · Tamaño: techo 1.25 en el zoom máximo (≥ 18) y DOS TRAMOS que son la media
+ *   aritmética de ambas curvas — de 14 a 18 resta 0.155/nivel (17→1.145 ·
+ *   16→0.99 · 15→0.835 · 14→0.68) y por debajo de 14 resta 0.28/nivel con
+ *   suelo 0.075 (13→0.40 · 12→0.12); continua en 14 (ambos tramos →0.68).
+ *   Cuando el mapa vuelva a llenarse de lugares, basta volver a la curva de
+ *   la 8.ª ronda (techo 1.0, −0.16/nivel).
  * · Opacidad (intacta desde la 6.ª ronda, aprobada por la usuaria): 1.0
  *   hasta zoom 13; desvanecido rápido 13→12.5; desaparecen en 12.5. Pin
  *   invisible no captura toques (--rv-pin-pe: none).
@@ -73,7 +78,14 @@ function PinScaleController() {
   useEffect(() => {
     const applyScale = () => {
       const z = map.getZoom();
-      const scale = z >= 18 ? 1 : Math.max(0.05, 1 - (18 - z) * 0.16);
+      // Término medio de las curvas de la 7.ª y la 8.ª ronda (ver arriba):
+      // 14≤z<18 → 1.3 − 0.155·(18−z); z<14 → 0.68 − 0.28·(14−z).
+      const scale =
+        z >= 18
+          ? 1.25
+          : z >= 14
+            ? Math.max(0.075, 1.3 - (18 - z) * 0.155)
+            : Math.max(0.075, 0.68 - (14 - z) * 0.28);
       const opacity = Math.min(1, Math.max(0, (z - 12.5) / 0.5));
       const style = map.getContainer().style;
       style.setProperty("--rv-pin-scale", scale.toFixed(3));

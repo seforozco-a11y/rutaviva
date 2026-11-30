@@ -1414,3 +1414,15 @@ Task 41: El usuario pidió un respaldo de la base en el disco de su PC para perc
 - E2E DEV (360×740): 14→0.360/1.000 ✓ · acercar 15→0.520 · 16→0.680 · 17→0.840 · 18→1.000 ✓ (tileZ real) · alejar 13→0.200/1.000 ✓ · 12→0.050/0.000/none ✓ · clic en pin a z14 → ficha «Mercado Municipal» ✓ · 0 errores · lint limpio.
 - DEPLOY PENDIENTE DE TOKEN: el sandbox borró /home/z/.vercel-token otra vez → pedir reenvío a la usuaria; el código YA está en GitHub (1345e74). Tras deploy: E2E producción (misma curva + clic) y docs.
 - DEPLOY HECHO: usuaria reenvió el token (rotado, guardado chmod 600) → `rutaviva-mivdow9bh` READY → alias rutaviva-seven.vercel.app. E2E PRODUCCIÓN (72 pines): 14→0.360/1.000 ✓ · acercar 15→0.520 · 16→0.680 · 17→0.840 · 18→1.000 (techo en el máximo, tileZ real) ✓ · alejar 13→0.200/1.000 ✓ · 12→0.050/0.000/none (desaparición intacta) ✓ · pasada limpia tras recarga: clic en pin VISIBLE a z14 → ficha «Monumento al Pez Vela» ✓ · 0 errores página/consola. RUTAVIVA-ESTADO.md actualizado a 8.ª ronda.
+
+## Novena ronda de pines — TÉRMINO MEDIO entre la 7.ª y la 8.ª (30 nov 2026)
+
+- La usuaria aprobó la 8.ª («me gustó como quedó») pero con el mapa poco poblado lo ve vacío: «se ve muy solo el mapa (pocos lugares); con el tiempo esta sería la configuración ideal cuando agreguemos más lugares, por lo pronto déjalo más grande el pin, NO TAN GRANDE como estaba antes de este último cambio — TÉRMINO MEDIO de estas dos medidas».
+- IMPLEMENTACIÓN (solo fórmula + comentarios en map-canvas.tsx y globals.css): la curva nueva es la MEDIA ARITMÉTICA EXACTA de la 7.ª (techo 1.5, −0.40/nivel) y la 8.ª (techo 1.0, −0.16/nivel) en cada nivel:
+  · Techo 1.25 en el zoom máximo (≥ 18; media de 1.5 y 1.0).
+  · Tramo 14≤z<18: 1.3 − 0.155·(18−z) → 17→1.145 · 16→0.99 · 15→0.835 · 14→0.68 (medias de 1.45/0.84 · 1.30/0.68 · 1.15/0.52 · 1.00/0.36).
+  · Tramo z<14: 0.68 − 0.28·(14−z) con suelo 0.075 → 13→0.40 (media de 0.60/0.20); continua en z=14 (ambos tramos →0.68).
+  · DESAPARICIÓN INTACTA (aprobada desde la 6.ª ronda): opacidad 1.0 hasta zoom 13, desvanecido 13→12.5, desaparecen en 12.5, sin captura de toques.
+  · NOTA PARA CUANDO EL MAPA SE LLENE: basta volver a la curva de la 8.ª ronda (techo 1.0, −0.16/nivel, suelo 0.05) — quedó documentada en el comentario de PinScaleController.
+- E2E DEV (360×740, vista demo z14): 14→0.680 ✓ · acercar 18→1.250 (techo, tileZ real) ✓ · alejar 17→1.145 · 16→0.990 · 15→0.835 · 14→0.680 · 13→0.400/1.000 · 12→0.120/0.000 (desaparición intacta) ✓ · clic en pin → ficha de lugar abre ✓ · 0 errores página/consola · lint limpio. Capturas en .zscripts/verify-z14-9a.png (z13) y verify-z14-9b.png (z14).
+- PENDIENTE: deploy a Vercel + E2E producción cuando la usuaria comparta el token; lanzamiento de Producción en Play Console. Fase 2 del blindaje (service worker offline) para otra sesión.
