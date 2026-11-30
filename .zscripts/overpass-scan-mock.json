@@ -1,0 +1,17 @@
+{"elements":[
+ {"type":"node","id":1,"lat":19.0541,"lon":-104.3143,"tags":{"shop":"convenience","name":"Tienda Nachito"}},
+ {"type":"node","id":2,"lat":19.0531,"lon":-104.3155,"tags":{"shop":"supermarket","name":"Abarrotes Chuy"}},
+ {"type":"node","id":3,"lat":19.0558,"lon":-104.3125,"tags":{"shop":"convenience","name":"Super Che"}},
+ {"type":"node","id":4,"lat":19.0496,"lon":-104.3120,"tags":{"shop":"supermarket","name":"Mini Super Lei"}},
+ {"type":"node","id":5,"lat":19.0565,"lon":-104.3160,"tags":{"shop":"convenience","name":"Tienda Rosa"}},
+ {"type":"node","id":6,"lat":19.0653,"lon":-104.3149,"tags":{"shop":"convenience","name":"Bodega Lejana"}},
+ {"type":"node","id":11,"lat":19.0540,"lon":-104.3145,"tags":{"amenity":"pharmacy","name":"Farmacia Benavides"}},
+ {"type":"node","id":12,"lat":19.0530,"lon":-104.3153,"tags":{"amenity":"pharmacy","name":"Farmacia Guadalajara"}},
+ {"type":"node","id":13,"lat":19.0555,"lon":-104.3130,"tags":{"amenity":"pharmacy","name":"Farmacia Similares"}},
+ {"type":"node","id":14,"lat":19.0500,"lon":-104.3100,"tags":{"amenity":"pharmacy","name":"Farmacia del Bordo"}},
+ {"type":"node","id":21,"lat":19.0528,"lon":-104.3140,"tags":{"amenity":"bar","name":"Bar La Perla"}},
+ {"type":"node","id":22,"lat":19.0544,"lon":-104.3160,"tags":{"amenity":"pub","name":"Cantabar"}},
+ {"type":"node","id":23,"lat":19.0645,"lon":-104.3160,"tags":{"amenity":"bar","name":"Bar Lejano"}},
+ {"type":"node","id":31,"lat":19.0585,"lon":-104.3130,"tags":{"amenity":"fuel","name":"Pemex Centro"}},
+ {"type":"node","id":41,"lat":19.0662,"lon":-104.3149,"tags":{"amenity":"hospital","name":"Hospital Naval"}}
+]}
