@@ -1426,3 +1426,13 @@ Task 41: El usuario pidió un respaldo de la base en el disco de su PC para perc
   · NOTA PARA CUANDO EL MAPA SE LLENE: basta volver a la curva de la 8.ª ronda (techo 1.0, −0.16/nivel, suelo 0.05) — quedó documentada en el comentario de PinScaleController.
 - E2E DEV (360×740, vista demo z14): 14→0.680 ✓ · acercar 18→1.250 (techo, tileZ real) ✓ · alejar 17→1.145 · 16→0.990 · 15→0.835 · 14→0.680 · 13→0.400/1.000 · 12→0.120/0.000 (desaparición intacta) ✓ · clic en pin → ficha de lugar abre ✓ · 0 errores página/consola · lint limpio. Capturas en .zscripts/verify-z14-9a.png (z13) y verify-z14-9b.png (z14).
 - PENDIENTE: deploy a Vercel + E2E producción cuando la usuaria comparta el token; lanzamiento de Producción en Play Console. Fase 2 del blindaje (service worker offline) para otra sesión.
+
+## Novena ronda de pines — DEPLOY A PRODUCCIÓN ✅ (30 nov 2026)
+
+- La usuaria preguntó «¿ocupas otro token?» → el sandbox había borrado `/home/z/.vercel-token` (9.ª vez) → reenvió token nuevo `vcp_6Ot…`, guardado chmod 600. Validado contra `/v9/projects/rutaviva` (200; el 404 de `/v2/user` es la limitación conocida de tokens de equipo).
+- Push a GitHub hecho ANTES del deploy (3 commits: feat `7d1a8b4` + docs `e366efa` + recreación del sandbox; tip `78f2694ed628bec8e7187619ec0a3ce04edd0755`).
+- DEPLOY: `POST /v13/deployments` con gitSource (org `seforozco-a11y`, repo `rutaviva`, ref `78f2694…`) → **`dpl_HCQHvykRaQxSdwshVqyeMYNM6a7V` READY en ~50 s, target production** → alias rutaviva-seven.vercel.app.
+- E2E PRODUCCIÓN (72 pines, demo z14): inicial **14→0.680/1.000** (la 8.ª daba 0.360 → la nueva curva SÍ está en producción) ✓ · acercar 15→0.835 · 16→0.990 · 17→1.145 · **18→1.250 (techo)** ✓ · alejar 14→0.680 · **13→0.400/1.000** · **12→0.120/0.000 (desaparición intacta)** ✓ — todo medido contra el z REAL de los tiles.
+- Pasada limpia tras recarga (el splash se salta si el origen demo ya existe): clic en pin VISIBLE a z14 → ficha «El Palmar» abre con foto/dirección ✓ · 0 errores página/consola. Capturas: .zscripts/verify-z14-9a.png, verify-z14-9b.png (dev) · verify-prod-9a-z14.png (producción).
+- Token Vercel en `/home/z/.vercel-token` chmod 600 (al cierre de ESTE mensaje sigue vivo; puede que el sandbox lo vuelva a borrar).
+- PENDIENTE: lanzamiento de Producción en Play Console (acceso concedido 29-nov) — la usuaria aún no confirma el envío. Fase 2 del blindaje (service worker offline) para otra sesión.
