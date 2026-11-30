@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { haversineKm, commonTypeById } from "@/lib/geo";
+import { OVERPASS_ENDPOINTS } from "@/lib/nearby-client";
 
 export const dynamic = "force-dynamic";
 
@@ -54,9 +55,10 @@ export async function GET(req: NextRequest) {
       .join("\n");
     const query = `[out:json][timeout:20];\n(\n${selectors}\n);\nout center 60;`;
 
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 15000);
-
+    // Espejos Overpass en orden (30-nov-2026): overpass-api.de se satura y
+    // desde las IPs de Vercel llegó a colgar (timeout del abort) o contestar
+    // 429 al instante → la PRIMERA respuesta 200 gana; si todos fallan, 502
+    // con el detalle en el log del servidor.
     let elements: Array<{
       type: string;
       id: number;
@@ -66,18 +68,35 @@ export async function GET(req: NextRequest) {
       tags?: Record<string, string>;
     }> = [];
 
-    try {
-      const res = await fetch("https://overpass-api.de/api/interpreter", {
-        method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded" },
-        body: `data=${encodeURIComponent(query)}`,
-        signal: controller.signal,
-      });
-      if (!res.ok) throw new Error(`Overpass ${res.status}`);
-      const json = (await res.json()) as { elements?: typeof elements };
-      elements = json.elements ?? [];
-    } finally {
-      clearTimeout(timer);
+    let lastErr: unknown = new Error("sin espejos");
+    let mirrorOk = false;
+    for (const endpoint of OVERPASS_ENDPOINTS) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 10000);
+      try {
+        const res = await fetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/x-www-form-urlencoded" },
+          body: `data=${encodeURIComponent(query)}`,
+          signal: controller.signal,
+        });
+        if (!res.ok) throw new Error(`Overpass ${res.status} en ${endpoint}`);
+        const json = (await res.json()) as { elements?: typeof elements };
+        elements = json.elements ?? [];
+        mirrorOk = true;
+        break; // espejo OK → fuera del bucle
+      } catch (err) {
+        lastErr = err;
+        console.error("[api/nearby GET] espejo falló:", err);
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+    if (!mirrorOk) {
+      // Ningún espejo respondió 200 → propagar el último error (el catch
+      // exterior responde 502). Un espejo OK con CERO elementos es legítimo
+      // (p. ej. sin gasolineras en el radio) y cae fuera de esta rama.
+      throw lastErr;
     }
 
     const seen = new Set<string>();

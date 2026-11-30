@@ -22,6 +22,19 @@ globalCache.__rvNearbyCache = cache;
 
 const TTL = 5 * 60 * 1000;
 
+/**
+ * Espejos públicos de Overpass (30-nov-2026): overpass-api.de se satura y
+ * desde algunas redes/IPs cuelga o responde 429 al instante — con espejos
+ * la consulta intenta en orden y la PRIMERA respuesta 200 gana. Mismo orden
+ * en el respaldo del servidor (/api/nearby) para que ambos caminos caigan
+ * en espejos distintos si el principal está caído.
+ */
+export const OVERPASS_ENDPOINTS = [
+  "https://overpass-api.de/api/interpreter",
+  "https://overpass.kumi.systems/api/interpreter",
+  "https://overpass.private.coffee/api/interpreter",
+] as const;
+
 export function clearNearbyCache() {
   cache.clear();
 }
@@ -71,54 +84,62 @@ async function queryOverpass(
     .join("\n");
   const query = `[out:json][timeout:20];\n(\n${selectors}\n);\nout center 50;`;
 
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 20000);
-  try {
-    const res = await fetch("https://overpass-api.de/api/interpreter", {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: `data=${encodeURIComponent(query)}`,
-      signal: controller.signal,
-    });
-    if (!res.ok) throw new Error(`Overpass ${res.status}`);
-    const json = (await res.json()) as {
-      elements?: Array<{
-        type: string;
-        id: number;
-        lat?: number;
-        lon?: number;
-        center?: { lat: number; lon: number };
-        tags?: Record<string, string>;
-      }>;
-    };
+  // Espejos en orden: la primera respuesta 200 gana (ver OVERPASS_ENDPOINTS).
+  let lastErr: unknown = new Error("sin espejos");
+  for (const endpoint of OVERPASS_ENDPOINTS) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 12000);
+    try {
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: `data=${encodeURIComponent(query)}`,
+        signal: controller.signal,
+      });
+      if (!res.ok) throw new Error(`Overpass ${res.status} en ${endpoint}`);
+      const json = (await res.json()) as {
+        elements?: Array<{
+          type: string;
+          id: number;
+          lat?: number;
+          lon?: number;
+          center?: { lat: number; lon: number };
+          tags?: Record<string, string>;
+        }>;
+      };
 
-    const seen = new Set<string>();
-    return (json.elements ?? [])
-      .map((e) => {
-        const lat = e.lat ?? e.center?.lat;
-        const lng = e.lon ?? e.center?.lon;
-        if (lat == null || lng == null) return null;
-        return {
-          id: `${e.type}/${e.id}`,
-          name: e.tags?.name ?? e.tags?.brand ?? e.tags?.operator ?? "Sin nombre",
-          lat,
-          lng,
-          type,
-          distanceKm: haversineKm(origin, { lat, lng }),
-        } satisfies NearbyPlaceDTO;
-      })
-      .filter((p): p is NearbyPlaceDTO => p !== null)
-      .filter((p) => {
-        const k = `${p.name}@${p.lat.toFixed(4)},${p.lng.toFixed(4)}`;
-        if (seen.has(k)) return false;
-        seen.add(k);
-        return true;
-      })
-      .sort((a, b) => a.distanceKm - b.distanceKm)
-      .slice(0, 40);
-  } finally {
-    clearTimeout(timer);
+      const seen = new Set<string>();
+      return (json.elements ?? [])
+        .map((e) => {
+          const lat = e.lat ?? e.center?.lat;
+          const lng = e.lon ?? e.center?.lon;
+          if (lat == null || lng == null) return null;
+          return {
+            id: `${e.type}/${e.id}`,
+            name: e.tags?.name ?? e.tags?.brand ?? e.tags?.operator ?? "Sin nombre",
+            lat,
+            lng,
+            type,
+            distanceKm: haversineKm(origin, { lat, lng }),
+          } satisfies NearbyPlaceDTO;
+        })
+        .filter((p): p is NearbyPlaceDTO => p !== null)
+        .filter((p) => {
+          const k = `${p.name}@${p.lat.toFixed(4)},${p.lng.toFixed(4)}`;
+          if (seen.has(k)) return false;
+          seen.add(k);
+          return true;
+        })
+        .sort((a, b) => a.distanceKm - b.distanceKm)
+        .slice(0, 40);
+    } catch (err) {
+      // Espejo caído/saturado → el siguiente; si todos fallan se propaga.
+      lastErr = err;
+    } finally {
+      clearTimeout(timer);
+    }
   }
+  throw lastErr;
 }
 
 function haversineKm(a: Coordinates, b: Coordinates): number {
