@@ -1403,3 +1403,13 @@ Task 41: El usuario pidió un respaldo de la base en el disco de su PC para perc
 - E2E DEV (360×740): 14→1.000/1.000 ✓ · 13→0.600/1.000 (encogido temprano, opacidad total) ✓ · 12→0.200/0.000 + pointer-events none ✓ · 11→0.100/0.000 ✓ · 10→0.100 ✓ · regreso z14 (tileZ real)→1.000/1.000 ✓ · clic en pin → ficha «Mercado Municipal» ✓ · 0 errores · lint limpio.
 - DEPLOY: rutaviva-5no71qu3a READY → alias rutaviva-seven.vercel.app. E2E PRODUCCIÓN (72 pines): 14→1.000/1.000 ✓ · curva contra el z real de los tiles (13→0.600/1.0 · 12→0.200/0/none · 11→0.100/0/none) ✓ · pasada limpia tras recarga: clic en pin VISIBLE a z14 → ficha «Monumento al Pez Vela» ✓ · 0 errores página/consola.
 - PENDIENTE: lanzamiento de Producción en Play Console (acceso concedido 29-nov) — la usuaria aún no confirma el envío. Fase 2 del blindaje (service worker offline) para otra sesión.
+
+## Octava ronda de pines — la disminución inicia desde el ZOOM MÁXIMO (29 nov 2026)
+
+- La usuaria (con captura de su APK a zoom máximo, Plaza Central Colomo, donde el pin a 1.5 le saturaba): «seguimos reduciendo el tamaño de los pines ya que me saturan la vista de mapa, como lo hemos venido haciendo solo que inicies la disminución desde zoom máximo del mapa… y la disminución del pin termine más diminuto que la actual».
+- IMPLEMENTACIÓN (commit `1345e74`, rebase sobre origin/main tras restauración del sandbox; solo fórmula + comentarios en map-canvas.tsx y globals.css):
+  · YA NO HAY RAMA DE CRECIMIENTO: una sola curva descendente — TECHO 1.0 en el zoom máximo (≥ 18; antes crecía 14→19 hasta 1.5) y −0.16 por nivel al alejar con SUELO 0.05 (17→0.84 · 16→0.68 · 15→0.52 · 14→0.36 · 13→0.20 · ≤12.5→0.05).
+  · En zoom máximo los pines pasan de 1.5 → 1.0 (33% menos); en la vista inicial (14) de 1.0 → 0.36.
+  · DESAPARICIÓN INTACTA (aprobada en la 6.ª ronda): opacidad 1.0 hasta zoom 13, desvanecido 13→12.5, desaparecen en 12.5, sin captura de toques.
+- E2E DEV (360×740): 14→0.360/1.000 ✓ · acercar 15→0.520 · 16→0.680 · 17→0.840 · 18→1.000 ✓ (tileZ real) · alejar 13→0.200/1.000 ✓ · 12→0.050/0.000/none ✓ · clic en pin a z14 → ficha «Mercado Municipal» ✓ · 0 errores · lint limpio.
+- DEPLOY PENDIENTE DE TOKEN: el sandbox borró /home/z/.vercel-token otra vez → pedir reenvío a la usuaria; el código YA está en GitHub (1345e74). Tras deploy: E2E producción (misma curva + clic) y docs.
