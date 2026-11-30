@@ -9,11 +9,20 @@ import { categoryLabel } from "@/lib/geo";
 import { categorySvg, categoryVisual } from "@/lib/category-visual";
 import type {
   Coordinates,
+  NearbyPlaceDTO,
   PlaceDetail,
   SingularPlaceDTO,
 } from "@/lib/place-types";
 
 export type MapFocus = { lat: number; lng: number; zoom?: number; k: number };
+
+/**
+ * Servicio esencial activo sobre el mapa (chip Farmacias/Gasolineras/
+ * Tiendas/Bares): mientras hay uno, SUS puntos de OpenStreetMap sustituyen
+ * a los pines de lugares singulares (así era antes de la 134de2d y evita
+ * mezclar dos capas que compiten por la atención).
+ */
+export type ServiceOverlay = { id: string; label: string; color: string } | null;
 
 type MapCanvasProps = {
   origin: Coordinates | null;
@@ -22,6 +31,10 @@ type MapCanvasProps = {
   categoryFilter: string | null;
   focus: MapFocus | null;
   onSelect: (detail: PlaceDetail) => void;
+  /** Chip de servicio activo (farmacias, gasolineras…) o null. */
+  serviceOverlay: ServiceOverlay;
+  /** Resultados OSM del servicio activo (en vivo, ya ordenados por cercanía). */
+  servicePlaces: NearbyPlaceDTO[];
 };
 
 /**
@@ -44,6 +57,21 @@ function singularIcon(categoryId: string): L.DivIcon {
       `</div></div>`,
     iconSize: [30, 30],
     iconAnchor: [15, 27],
+  });
+}
+
+/**
+ * Punto de color para un servicio esencial de OpenStreetMap (farmacia,
+ * gasolinera, tienda, bar): el mismo diseño .rv-dot de la era anterior a
+ * 134de2d, ahora envuelto en .rv-dot-scale para que escale/desvanezca con
+ * el zoom exactamente como los pines (mismas variables --rv-pin-*).
+ */
+function commonIcon(color: string): L.DivIcon {
+  return L.divIcon({
+    className: "rv-icon",
+    html: `<div class="rv-dot-scale"><div class="rv-dot" style="background:${color}"></div></div>`,
+    iconSize: [18, 18],
+    iconAnchor: [9, 9],
   });
 }
 
@@ -168,12 +196,28 @@ export function MapCanvas({
   categoryFilter,
   focus,
   onSelect,
+  serviceOverlay,
+  servicePlaces,
 }: MapCanvasProps) {
   const center: [number, number] = origin ? [origin.lat, origin.lng] : [19.4326, -99.1332];
   // Solo lugares singulares: filtrados por la categoría elegida (null = todas).
   const visiblePlaces = categoryFilter
     ? singularPlaces.filter((p) => p.category === categoryFilter)
     : singularPlaces;
+
+  /** Abre la ficha de un servicio OSM (kind "common", con su color). */
+  const openCommon = (n: NearbyPlaceDTO) => {
+    onSelect({
+      kind: "common",
+      id: n.id,
+      name: n.name,
+      lat: n.lat,
+      lng: n.lng,
+      distanceKm: n.distanceKm,
+      categoryLabel: serviceOverlay?.label ?? "Servicio",
+      color: serviceOverlay?.color,
+    });
+  };
 
   return (
     <MapContainer
@@ -207,14 +251,23 @@ export function MapCanvas({
         </>
       )}
 
-      {visiblePlaces.map((p) => (
-        <Marker
-          key={p.id}
-          position={[p.lat, p.lng]}
-          icon={singularIcon(p.category)}
-          eventHandlers={{ click: () => toDetail(p, onSelect) }}
-        />
-      ))}
+      {serviceOverlay
+        ? servicePlaces.map((n) => (
+            <Marker
+              key={n.id}
+              position={[n.lat, n.lng]}
+              icon={commonIcon(serviceOverlay.color)}
+              eventHandlers={{ click: () => openCommon(n) }}
+            />
+          ))
+        : visiblePlaces.map((p) => (
+          <Marker
+            key={p.id}
+            position={[p.lat, p.lng]}
+            icon={singularIcon(p.category)}
+            eventHandlers={{ click: () => toDetail(p, onSelect) }}
+          />
+        ))}
     </MapContainer>
   );
 }

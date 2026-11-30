@@ -3,14 +3,27 @@
 import Image from "next/image";
 import dynamic from "next/dynamic";
 import { useRef, useState } from "react";
-import { AlertTriangle, Loader2, LocateFixed, MapPin, Settings, X } from "lucide-react";
+import {
+  AlertTriangle,
+  Beer,
+  Fuel,
+  Loader2,
+  LocateFixed,
+  MapPin,
+  Pill,
+  Settings,
+  ShoppingBasket,
+  X,
+} from "lucide-react";
 import { ensureLocationPermission, isNativeApp, openAppSettings, openLocationSettings } from "./gps";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
+  MAP_SERVICES,
   SINGULAR_CATEGORIES,
   categoriesByProximity,
   formatDistance,
+  type MapServiceId,
   type SingularCategoryId,
 } from "@/lib/geo";
 import { categoryVisual } from "@/lib/category-visual";
@@ -19,10 +32,11 @@ import { CategoryIcon } from "./category-icon";
 import { PlaceFinder } from "./place-finder";
 import type {
   Coordinates,
+  NearbyPlaceDTO,
   PlaceDetail,
   SingularPlaceDTO,
 } from "@/lib/place-types";
-import type { MapFocus } from "./map-canvas";
+import type { MapFocus, ServiceOverlay } from "./map-canvas";
 
 /** Leaflet solo en el navegador (evita errores de SSR). */
 const MapCanvas = dynamic(() => import("./map-canvas").then((m) => m.MapCanvas), {
@@ -40,8 +54,13 @@ const MapCanvas = dynamic(() => import("./map-canvas").then((m) => m.MapCanvas),
 /**
  * Filtro del mapa de inicio: una categoría de lugar singular concreta
  * (playa, mirador, monumento…) o null para mostrar TODAS las categorías.
- * Los servicios de OpenStreetMap (farmacias, gasolineras…) ya no se
- * muestran en el mapa; viven solo en la pestaña Servicios de la lista.
+ *
+ * 30-nov-2026 — VUELVEN los servicios esenciales de OpenStreetMap al mapa
+ * (la portada promete «encuentra todo lo esencial: farmacias, gasolineras,
+ * tiendas y más»): viven en chips PROPIOS (Farmacias, Gasolineras, Tiendas,
+ * Bares) manejados por `serviceFilter`, SEPARADO de este filtro de
+ * categorías — ambos estados son mutuamente excluyentes y lo garantiza el
+ * padre al cambiar cualquiera de los dos.
  */
 export type MapFilter = SingularCategoryId | null;
 
@@ -66,6 +85,32 @@ function openSingular(p: SingularPlaceDTO, onSelect: (d: PlaceDetail) => void) {
     imageUrl: p.imageUrl,
   });
 }
+
+/** Abre la ficha de un servicio esencial OSM (kind "common", con su color). */
+function openCommon(
+  n: NearbyPlaceDTO,
+  svc: { label: string; color: string },
+  onSelect: (d: PlaceDetail) => void
+) {
+  onSelect({
+    kind: "common",
+    id: n.id,
+    name: n.name,
+    lat: n.lat,
+    lng: n.lng,
+    distanceKm: n.distanceKm,
+    categoryLabel: svc.label,
+    color: svc.color,
+  });
+}
+
+/** Icono lucide por servicio esencial (chips y tarjetas de la franja). */
+const SERVICE_ICONS: Record<MapServiceId, typeof Pill> = {
+  pharmacy: Pill,
+  fuel: Fuel,
+  tiendas: ShoppingBasket,
+  bares: Beer,
+};
 
 /** Marca de tiempo del último despliegue por gesto; evita un "click fantasma" tras el arrastre. */
 let lastSwipeOpenAt = 0;
@@ -137,6 +182,14 @@ type MapViewProps = {
    * del buscador del mapa → la app centra el mapa ahí y abre la ficha.
    */
   onFinderPick: (p: SingularPlaceDTO) => void;
+  /** Servicio esencial activo (farmacias, gasolineras, tiendas, bares) o null. */
+  serviceFilter: MapServiceId | null;
+  onServiceFilterChange: (id: MapServiceId | null) => void;
+  /** Resultados OSM del servicio activo (en vivo, ordenados por cercanía). */
+  servicePlaces: NearbyPlaceDTO[];
+  serviceLoading: boolean;
+  serviceError: string | null;
+  onRetryServices: () => void;
 };
 
 export function MapView({
@@ -153,6 +206,12 @@ export function MapView({
   placesError,
   onRetryPlaces,
   onFinderPick,
+  serviceFilter,
+  onServiceFilterChange,
+  servicePlaces,
+  serviceLoading,
+  serviceError,
+  onRetryServices,
 }: MapViewProps) {
   // Refs de las franjas deslizables: el letrero «Desliza…» mide cuánto
   // contenido queda fuera de vista en cada una.
@@ -175,6 +234,20 @@ export function MapView({
     ? (SINGULAR_CATEGORIES.find((c) => c.id === filter)?.label ?? "")
     : "";
 
+  // Servicio esencial activo (farmacias, gasolineras, tiendas, bares): su
+  // visual alimenta chips, franja inferior y la capa de puntos del mapa.
+  const serviceVisual = serviceFilter
+    ? (MAP_SERVICES.find((s) => s.id === serviceFilter) ?? null)
+    : null;
+  const serviceOverlay: ServiceOverlay = serviceVisual
+    ? { id: serviceVisual.id, label: serviceVisual.label, color: serviceVisual.color }
+    : null;
+  const stripServices = serviceVisual
+    ? [...servicePlaces]
+        .sort((a, b) => a.distanceKm - b.distanceKm)
+        .slice(0, 10)
+    : [];
+
   // Chips por categoría en orden dinámico: primero las categorías con más
   // lugares dentro de 1 km del origen (si Gastronomía tiene 15 cerca va
   // antes que Monumento con 10 y Parque con 2); al final las que no tienen
@@ -191,6 +264,8 @@ export function MapView({
         categoryFilter={filter}
         focus={focus}
         onSelect={onSelect}
+        serviceOverlay={serviceOverlay}
+        servicePlaces={servicePlaces}
       />
 
       {/* Capa superior: marca, estado de ubicación y filtros. El pr-16 evita
@@ -262,18 +337,41 @@ export function MapView({
           <div
             ref={chipsRef}
             role="tablist"
-            aria-label="Filtros del mapa: cerca de mí o por categoría"
+            aria-label="Filtros del mapa: cerca de mí, servicios esenciales o por categoría"
             className="rv-scroll pointer-events-auto flex gap-2 overflow-x-auto pb-1"
           >
           {/* «Cerca de mí»: el estado base del mapa. Siempre primer chip y
               activo al abrir; un toque regresa a la lista de lugares más
-              cercanos según el GPS, desde cualquier categoría. */}
+              cercanos según el GPS, desde cualquier categoría o servicio. */}
           <FilterChip
-            active={filter === null}
-            onClick={() => onFilterChange(null)}
+            active={filter === null && serviceFilter === null}
+            onClick={() => {
+              onFilterChange(null);
+              onServiceFilterChange(null);
+            }}
             label="Cerca de mí"
             icon={<LocateFixed className="h-3.5 w-3.5" />}
           />
+          {/* Servicios esenciales (30-nov, petición de la usuaria): la
+              portada promete «todo lo esencial — farmacias, gasolineras,
+              tiendas y más», y un turista necesita ubicarlos al instante.
+              El punto de color del chip anuncia el color de los puntos
+              que aparecerán en el mapa. */}
+          {MAP_SERVICES.map((s) => (
+            <FilterChip
+              key={`svc-${s.id}`}
+              active={serviceFilter === s.id}
+              onClick={() => onServiceFilterChange(serviceFilter === s.id ? null : s.id)}
+              label={s.label}
+              icon={
+                <span
+                  className="h-2 w-2 rounded-full border border-white/70"
+                  style={{ background: s.color }}
+                  aria-hidden
+                />
+              }
+            />
+          ))}
           {chipsOrder.map((c) => (
             <FilterChip
               key={c.id}
@@ -290,15 +388,93 @@ export function MapView({
         </div>
       </div>
 
-      {/* Franja inferior: lugares singulares según la categoría elegida.
-          El padding inferior despeja la barra de navegación fija (h-16 +
-          safe-area) para que las tarjetas y avisos NUNCA queden tapados. */}
+      {/* Franja inferior: tarjetas del filtro activo — servicios esenciales
+          OSM (farmacias, gasolineras, tiendas, bares) o lugares singulares
+          por categoría. El padding inferior despeja la barra de navegación
+          fija (h-16 + safe-area) para que las tarjetas y avisos NUNCA
+          queden tapados. */}
       <div className="absolute inset-x-0 bottom-0 z-[880] p-3 pb-[calc(env(safe-area-inset-bottom)+78px)]">
         <div
           ref={stripRef}
           className="rv-scroll flex gap-3 overflow-x-auto pb-1 [touch-action:pan-x]"
         >
-          {stripSingulars.map((p) => {
+          {serviceVisual ? (
+            <>
+              {stripServices.map((n) => {
+                const Icon = SERVICE_ICONS[serviceVisual.id];
+                return (
+                  <button
+                    key={n.id}
+                    type="button"
+                    onClick={() => {
+                      if (swipeJustOpened()) return;
+                      openCommon(n, serviceVisual, onSelect);
+                    }}
+                    {...swipeUpHandlers(() => openCommon(n, serviceVisual, onSelect))}
+                    className="w-60 shrink-0 rounded-2xl border border-emerald-900/10 bg-white/97 p-3 text-left shadow-lg backdrop-blur transition hover:-translate-y-0.5 hover:shadow-xl"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="line-clamp-1 text-sm font-bold text-stone-800">{n.name}</p>
+                      <span
+                        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full"
+                        style={{ background: `${serviceVisual.color}1a`, color: serviceVisual.color }}
+                        role="img"
+                        aria-label={`Servicio: ${serviceVisual.label}`}
+                      >
+                        <Icon className="h-4 w-4" aria-hidden />
+                      </span>
+                    </div>
+                    <div className="mt-2 flex items-center gap-2">
+                      <Badge
+                        className="gap-1 border-0 hover:opacity-90"
+                        style={{ background: `${serviceVisual.color}1a`, color: serviceVisual.color }}
+                      >
+                        <Icon className="h-3 w-3" aria-hidden />
+                        {serviceVisual.label}
+                      </Badge>
+                      {origin && (
+                        <span className="text-xs font-semibold text-emerald-700">
+                          a {formatDistance(n.distanceKm)}
+                        </span>
+                      )}
+                    </div>
+                  </button>
+                );
+              })}
+              {serviceLoading && stripServices.length === 0 && (
+                <div className="flex w-60 shrink-0 items-center gap-2 rounded-2xl bg-white/95 p-4 text-sm font-medium text-stone-600 shadow-lg">
+                  <Loader2 className="h-4 w-4 shrink-0 animate-spin text-emerald-700" aria-hidden />
+                  Buscando {serviceVisual.label.toLowerCase()} cerca…
+                </div>
+              )}
+              {serviceError && (
+                <div
+                  role="alert"
+                  className="w-full rounded-2xl border border-amber-300 bg-amber-50/95 p-4 shadow-lg"
+                >
+                  <p className="text-sm font-semibold text-amber-900">{serviceError}</p>
+                  <button
+                    onClick={onRetryServices}
+                    className="mt-2 min-h-11 rounded-full bg-amber-900 px-3 py-1 text-xs font-bold text-white transition-colors hover:bg-amber-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-900 md:min-h-9"
+                  >
+                    Reintentar
+                  </button>
+                </div>
+              )}
+              {!serviceLoading && !serviceError && stripServices.length === 0 && origin && (
+                <div className="w-full rounded-2xl bg-white/95 p-4 text-center text-sm text-stone-500 shadow-lg">
+                  No encontramos «{serviceVisual.label}» en un radio de ~1.5 km. Acércate en el mapa o prueba otro filtro.
+                </div>
+              )}
+              {!origin && (
+                <div className="w-full rounded-2xl bg-white/95 p-4 text-center text-sm text-stone-500 shadow-lg">
+                  Esperando tu ubicación…
+                </div>
+              )}
+            </>
+          ) : (
+            <>
+              {stripSingulars.map((p) => {
             const cat = categoryVisual(p.category);
             return (
             <button
@@ -353,6 +529,8 @@ export function MapView({
                 ? `Aún no hay lugares «${activeLabel}» en el mapa. Toca «Cerca de mí» para volver a ver lo que hay cerca.`
                 : "Aún no hay lugares singulares publicados cerca. Prueba acercando el mapa."}
             </div>
+          )}
+            </>
           )}
         </div>
         {/* Letrero «Desliza…»: el usuario descubre que hay más lugares

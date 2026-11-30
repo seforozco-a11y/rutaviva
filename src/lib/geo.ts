@@ -101,6 +101,13 @@ export function categoriesByProximity(
 export const COMMON_TYPES = [
   { id: "pharmacy", label: "Farmacias", color: "#e11d48", osm: ['["amenity"="pharmacy"]'] },
   { id: "fuel", label: "Gasolineras", color: "#57534e", osm: ['["amenity"="fuel"]'] },
+  // Tiendas (chip del mapa, 30-nov): conveniencia + supermercado en una sola
+  // sección — es lo que la portada promete («todo lo esencial… tiendas y más»)
+  // y lo que un turista busca sin distinguir matiz fino de tienda.
+  { id: "tiendas", label: "Tiendas", color: "#0d9488", osm: ['["shop"="convenience"]', '["shop"="supermarket"]'] },
+  // Bares (chip del mapa, 30-nov, petición de la usuaria «agrega también
+  // bares»): amenity=bar + pub; el antro/discoteca (nightclub) NO entra.
+  { id: "bares", label: "Bares", color: "#7c3aed", osm: ['["amenity"="bar"]', '["amenity"="pub"]'] },
   { id: "convenience", label: "Conveniencia", color: "#65a30d", osm: ['["shop"="convenience"]'] },
   { id: "supermarket", label: "Súper", color: "#0d9488", osm: ['["shop"="supermarket"]'] },
   { id: "atm", label: "Cajeros", color: "#7c3aed", osm: ['["amenity"="atm"]', '["amenity"="bank"]'] },
@@ -112,4 +119,34 @@ export type CommonTypeId = (typeof COMMON_TYPES)[number]["id"];
 
 export function commonTypeById(id: string) {
   return COMMON_TYPES.find((t) => t.id === id);
+}
+
+/**
+ * Servicios esenciales con CHIP PROPIO EN EL MAPA (30-nov, petición de la
+ * usuaria: la portada promete «encuentra todo lo esencial: farmacias,
+ * gasolineras, tiendas y más» y un turista local/foráneo necesita esas
+ * ubicaciones — «agrega también bares»). Cada chip dispara UNA consulta a
+ * OpenStreetMap (Overpass, vía fetchNearbyPlaces) SOLO mientras está activo;
+ * su resultado se dibuja como puntos .rv-dot y tarjetas en la franja
+ * inferior, con ficha kind:"common".
+ *
+ * Color/label se derivan de COMMON_TYPES (fuente única de verdad).
+ */
+const MAP_SERVICE_IDS = ["pharmacy", "fuel", "tiendas", "bares"] as const;
+export type MapServiceId = (typeof MAP_SERVICE_IDS)[number];
+
+export const MAP_SERVICES = MAP_SERVICE_IDS.map((id) => {
+  const t = COMMON_TYPES.find((c) => c.id === id);
+  if (!t) throw new Error(`MAP_SERVICE_IDS incluye un tipo inexistente: ${id}`);
+  return { id: t.id, label: t.label, color: t.color } as {
+    id: MapServiceId;
+    label: string;
+    color: string;
+  };
+});
+
+export function mapServiceById(id: string) {
+  return COMMON_TYPES.find((t) => t.id === id) as
+    | Extract<(typeof COMMON_TYPES)[number], { id: MapServiceId }>
+    | undefined;
 }

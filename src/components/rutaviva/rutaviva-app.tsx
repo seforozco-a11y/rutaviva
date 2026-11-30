@@ -16,7 +16,7 @@ import { AdminPanel } from "./admin/admin-panel";
 import { ReportDialog } from "./report-dialog";
 import { fetchNearbyPlaces, clearNearbyCache } from "@/lib/nearby-client";
 import { useToast } from "@/hooks/use-toast";
-import { COMMON_TYPES } from "@/lib/geo";
+import { COMMON_TYPES, type MapServiceId } from "@/lib/geo";
 import type {
   Coordinates,
   NearbyPlaceDTO,
@@ -65,9 +65,13 @@ export function RutavivaApp() {
   const [locating, setLocating] = useState(false);
   const [gpsProblem, setGpsProblem] = useState<GpsProblem | null>(null);
   // Filtro del mapa: categoría singular elegida o null (todas). Los chips
-  // del mapa son las categorías (Playa, Mirador, Monumento…); los servicios
-  // de OpenStreetMap solo viven en la pestaña Servicios de la lista.
+  // del mapa son las categorías (Playa, Mirador, Monumento…) y — desde el
+  // 30-nov-2026, petición de la usuaria — también los SERVICIOS ESENCIALES
+  // de OpenStreetMap (Farmacias, Gasolineras, Tiendas, Bares), que viven en
+  // `svcFilter`. Ambos filtros son MUTUAMENTE EXCLUYENTES: lo garantizan
+  // los dos manejadores de abajo, y «Cerca de mí» limpia ambos.
   const [filter, setFilter] = useState<MapFilter>(null);
+  const [svcFilter, setSvcFilter] = useState<MapServiceId | null>(null);
   const [listTab, setListTab] = useState<"singulares" | "servicios">("singulares");
 
   const [focus, setFocus] = useState<MapFocus | null>(null);
@@ -117,6 +121,19 @@ export function RutavivaApp() {
     })),
   });
 
+  // Query del SERVICIO ESENCIAL activo EN EL MAPA (chip Farmacias/
+  // Gasolineras/Tiendas/Bares): UNA sola consulta Overpass a la vez, solo
+  // mientras el chip está activo y hay origen. Comparte queryKey con las
+  // queries de la pestaña Servicios (misma caché: lo que ya se cargó ahí
+  // aparece al instante en el mapa y viceversa).
+  const svcQuery = useQuery({
+    queryKey: ["nearby", svcFilter, origin?.lat ?? null, origin?.lng ?? null],
+    queryFn: () => fetchNearbyPlaces(origin as Coordinates, svcFilter as string),
+    enabled: svcFilter !== null && origin !== null && view === "map",
+    retry: 1,
+    staleTime: 5 * 60 * 1000,
+  });
+
   const nearbyByType = new Map(
     COMMON_TYPES.map((t, i) => [t.id, nearbyQueries[i]])
   );
@@ -150,6 +167,18 @@ export function RutavivaApp() {
   const openDetail = useCallback((d: PlaceDetail) => {
     setDetail(d);
     setSheetOpen(true);
+  }, []);
+
+  /** Chip de CATEGORÍA tocado: activa la categoría y apaga el servicio. */
+  const handleFilterChange = useCallback((f: MapFilter) => {
+    setFilter(f);
+    setSvcFilter(null);
+  }, []);
+
+  /** Chip de SERVICIO tocado: activa el servicio y apaga la categoría. */
+  const handleServiceFilterChange = useCallback((s: MapServiceId | null) => {
+    setSvcFilter(s);
+    setFilter(null);
   }, []);
 
   /**
@@ -419,12 +448,22 @@ export function RutavivaApp() {
                 places={places}
                 filter={filter}
                 focus={focus}
-                onFilterChange={setFilter}
+                onFilterChange={handleFilterChange}
                 onSelect={openDetail}
                 onRequestGps={() => requestGps()}
                 placesError={placesError}
                 onRetryPlaces={() => void placesQuery.refetch()}
                 onFinderPick={handleFinderPick}
+                serviceFilter={svcFilter}
+                onServiceFilterChange={handleServiceFilterChange}
+                servicePlaces={svcQuery.data ?? []}
+                serviceLoading={svcQuery.isLoading}
+                serviceError={
+                  svcQuery.isError
+                    ? "No pudimos consultar los servicios de OpenStreetMap. Revisa tu conexión e intenta de nuevo."
+                    : null
+                }
+                onRetryServices={handleRetryNearby}
               />
             )}
             {view === "list" && (
