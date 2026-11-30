@@ -57,25 +57,23 @@ function singularIcon(categoryId: string): L.DivIcon {
  * aplica con el origen de la transformación en la punta del pin, sin
  * recalcular iconos de Leaflet (barato con pellizco, botones +/− y flyTo).
  *
- * Curva (29-nov, 7.ª ronda «un poco más de reducción y que empiece a encoger
- * antes; la desaparición quedó perfecta; al acercar se queda como está»):
- * · Tamaño: desde zoom 14 crecen +0.15 por nivel con techo 1.5 (15→1.15 ·
- *   16→1.3 · 17→1.45, sin cambios); al alejar restan 0.40 por nivel con
- *   suelo 0.10 — el encogido ya se nota en el PRIMER alejamiento
- *   (13→0.60 · 12→0.20 · 11→0.10).
- * · Opacidad (sin cambios desde la 6.ª ronda): 1.0 hasta zoom 13;
- *   desvanecido rápido entre 13 y 12.5; desaparecen en 12.5. Pin invisible
- *   no captura toques (--rv-pin-pe: none).
+ * Curva (29-nov, 8.ª ronda «seguimos reduciendo porque me saturan la vista:
+ * la disminución inicia desde el zoom máximo del mapa y termina más diminuta»
+ * — captura de la usuaria a zoom máximo donde los pines a 1.5 le saturaban):
+ * · Tamaño: UNA SOLA CURVA DESCENDENTE — techo 1.0 en el zoom máximo (≥ 18;
+ *   antes crecía hasta 1.5 acercado) y disminución continua al alejar,
+ *   −0.16 por nivel con suelo 0.05 (17→0.84 · 16→0.68 · 15→0.52 · 14→0.36 ·
+ *   13→0.20 · ≤12.5→0.05).
+ * · Opacidad (intacta desde la 6.ª ronda, aprobada por la usuaria): 1.0
+ *   hasta zoom 13; desvanecido rápido 13→12.5; desaparecen en 12.5. Pin
+ *   invisible no captura toques (--rv-pin-pe: none).
  */
 function PinScaleController() {
   const map = useMap();
   useEffect(() => {
     const applyScale = () => {
       const z = map.getZoom();
-      const scale =
-        z >= 14
-          ? Math.min(1.5, 1 + (z - 14) * 0.15)
-          : Math.max(0.1, 1 - (14 - z) * 0.4);
+      const scale = z >= 18 ? 1 : Math.max(0.05, 1 - (18 - z) * 0.16);
       const opacity = Math.min(1, Math.max(0, (z - 12.5) / 0.5));
       const style = map.getContainer().style;
       style.setProperty("--rv-pin-scale", scale.toFixed(3));
