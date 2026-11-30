@@ -61,7 +61,7 @@ import { PrivacyNotice } from "@/components/rutaviva/privacy-notice";
 import { PhotoCarousel } from "@/components/rutaviva/photo-carousel";
 import { BackupSection } from "./backup-section";
 import { useToast } from "@/hooks/use-toast";
-import { categoryLabel, SINGULAR_CATEGORIES } from "@/lib/geo";
+import { categoryLabel, isValidPlaceCategory } from "@/lib/geo";
 import { sameImageUrl } from "@/lib/image-urls";
 import { reportReasonLabel, type ReportKind } from "@/lib/reports";
 import type { Coordinates } from "@/lib/place-types";
@@ -1294,7 +1294,10 @@ function ReviewQueue(props: {
               initial={{
                 name: validating.name,
                 description: validating.description,
-                category: SINGULAR_CATEGORIES.some((c) => c.id === validating.category)
+                // Servicios esenciales sugeribles conservan SU categoría
+                // (Farmacia, Gasolinera…) — 30-nov-2026; lo desconocido cae
+                // a "Otro" como siempre.
+                category: isValidPlaceCategory(validating.category)
                   ? validating.category
                   : "otro",
                 lat: String(validating.lat),
@@ -1772,7 +1775,9 @@ function EditPlaceContent(props: {
       initial={{
         name: props.place.name,
         description: props.place.description,
-        category: SINGULAR_CATEGORIES.some((c) => c.id === props.place.category)
+        // Servicios esenciales (Farmacia, Gasolinera…) conservan su categoría
+        // también al editar — 30-nov-2026; lo desconocido cae a "Otro".
+        category: isValidPlaceCategory(props.place.category)
           ? props.place.category
           : "otro",
         lat: String(props.place.lat),

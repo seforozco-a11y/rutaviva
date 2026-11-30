@@ -7,6 +7,7 @@ import { Circle, MapContainer, Marker, TileLayer, useMap } from "react-leaflet";
 import { LocateFixed, Minus, Plus } from "lucide-react";
 import { categoryLabel } from "@/lib/geo";
 import { categorySvg, categoryVisual } from "@/lib/category-visual";
+import { serviceVisual, serviceSvg } from "@/lib/service-visual";
 import type {
   Coordinates,
   NearbyPlaceDTO,
@@ -18,9 +19,9 @@ export type MapFocus = { lat: number; lng: number; zoom?: number; k: number };
 
 /**
  * Servicio esencial activo sobre el mapa (chip Farmacias/Gasolineras/
- * Tiendas/Bares): mientras hay uno, SUS puntos de OpenStreetMap sustituyen
- * a los pines de lugares singulares (así era antes de la 134de2d y evita
- * mezclar dos capas que compiten por la atención).
+ * Tiendas/Bares/Hospitales): mientras hay uno, SUS lugares de OpenStreetMap
+ * sustituyen a los pines de lugares singulares (así era antes de la 134de2d
+ * y evita mezclar dos capas que compiten por la atención).
  */
 export type ServiceOverlay = { id: string; label: string; color: string } | null;
 
@@ -61,17 +62,25 @@ function singularIcon(categoryId: string): L.DivIcon {
 }
 
 /**
- * Punto de color para un servicio esencial de OpenStreetMap (farmacia,
- * gasolinera, tienda, bar): el mismo diseño .rv-dot de la era anterior a
- * 134de2d, ahora envuelto en .rv-dot-scale para que escale/desvanezca con
- * el zoom exactamente como los pines (mismas variables --rv-pin-*).
+ * Pin de un servicio esencial de OpenStreetMap (farmacia, gasolinera,
+ * tienda, bar, hospital) con su IMAGEN REPRESENTATIVA dentro — 30-nov-2026,
+ * petición de la usuaria: antes eran puntos .rv-dot de color sin nada, y
+ * los lugares singulares sí llevaban su icono. Ahora el servicio usa EL
+ * MISMO pin que las categorías (`.rv-pin` + `.rv-pin-scale`, misma punta
+ * clavada y misma curva de zoom) pintado del color del servicio y con su
+ * icono blanco (píldora, dispensario, canasta, jarra, edificio con cruz).
  */
-function commonIcon(color: string): L.DivIcon {
+function servicePin(serviceId: string): L.DivIcon {
+  const v = serviceVisual(serviceId);
   return L.divIcon({
     className: "rv-icon",
-    html: `<div class="rv-dot-scale"><div class="rv-dot" style="background:${color}"></div></div>`,
-    iconSize: [18, 18],
-    iconAnchor: [9, 9],
+    html:
+      `<div class="rv-pin-scale">` +
+      `<div class="rv-pin" style="background:${v.fg}">` +
+      serviceSvg(serviceId, { className: "rv-pin-ico", style: "color:#fff" }) +
+      `</div></div>`,
+    iconSize: [30, 30],
+    iconAnchor: [15, 27],
   });
 }
 
@@ -216,6 +225,7 @@ export function MapCanvas({
       distanceKm: n.distanceKm,
       categoryLabel: serviceOverlay?.label ?? "Servicio",
       color: serviceOverlay?.color,
+      serviceId: serviceOverlay?.id,
     });
   };
 
@@ -256,7 +266,7 @@ export function MapCanvas({
             <Marker
               key={n.id}
               position={[n.lat, n.lng]}
-              icon={commonIcon(serviceOverlay.color)}
+              icon={servicePin(serviceOverlay.id)}
               eventHandlers={{ click: () => openCommon(n) }}
             />
           ))

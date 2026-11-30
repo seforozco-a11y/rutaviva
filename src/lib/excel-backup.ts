@@ -20,7 +20,7 @@ import ExcelJS from "exceljs";
 import fs from "fs/promises";
 import path from "path";
 import sharp from "sharp";
-import { SINGULAR_CATEGORIES } from "@/lib/geo";
+import { categoryLabel } from "@/lib/geo";
 import { REPORT_KIND_LABEL, REPORT_REASONS, type ReportKind } from "@/lib/reports";
 
 /* ---------- Tipos de entrada (compatibles con los resultados de Prisma) ---------- */
@@ -99,10 +99,6 @@ const REPORT_STATUS_LABEL: Record<string, string> = {
   RESOLVED: "Resuelto",
   DISMISSED: "Descartado",
 };
-
-function categoryLabel(id: string): string {
-  return SINGULAR_CATEGORIES.find((c) => c.id === id)?.label ?? "Lugar singular";
-}
 
 function reportReasonLabel(kind: string, reason: string): string {
   const list = REPORT_REASONS[kind as ReportKind];

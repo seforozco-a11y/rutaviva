@@ -1,0 +1,6 @@
+{"places":[
+ {"id":"n/201","name":"Farmacia Benavides","lat":19.054,"lng":-104.3145,"type":"pharmacy","distanceKm":0.06},
+ {"id":"n/202","name":"Farmacia Guadalajara","lat":19.053,"lng":-104.3153,"type":"pharmacy","distanceKm":0.09},
+ {"id":"n/203","name":"Farmacia Similares","lat":19.0555,"lng":-104.313,"type":"pharmacy","distanceKm":0.28},
+ {"id":"n/204","name":"Farmacia del Bordo","lat":19.05,"lng":-104.31,"type":"pharmacy","distanceKm":0.66}
+]}

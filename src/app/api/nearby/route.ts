@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { haversineKm, commonTypeById } from "@/lib/geo";
+import { haversineKm, commonTypeById, commonTypeForTags, MAP_SERVICES, type CommonType } from "@/lib/geo";
 import { OVERPASS_ENDPOINTS } from "@/lib/nearby-client";
 
 export const dynamic = "force-dynamic";
@@ -19,6 +19,9 @@ const cache = new Map<string, { ts: number; places: NearbyPlace[] }>();
 /**
  * GET /api/nearby?lat=&lng=&type=pharmacy&radius=1500
  * Proxy a Overpass API (OpenStreetMap) → lugares comunes EN VIVO, gratis, sin API key.
+ * type=scan → ESCANEO COMBINADO de los 5 servicios del mapa en UNA consulta
+ * (misma que el cliente; cada elemento se clasifica por sus tags), respaldo
+ * de fetchServiceScan para redes sin salida directa a Overpass.
  * Caché en memoria de 5 minutos por (tipo, celda de ~200 m) para proteger la API.
  */
 export async function GET(req: NextRequest) {
@@ -35,8 +38,12 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: "Coordenadas requeridas" }, { status: 400 });
     }
 
-    const def = commonTypeById(typeId);
-    if (!def) {
+    // El escaneo combinado usa los selectores de TODOS los servicios del mapa.
+    const isScan = typeId === "scan";
+    const defs: CommonType[] = isScan
+      ? MAP_SERVICES.map((s) => commonTypeById(s.id)).filter((d): d is CommonType => !!d)
+      : ([commonTypeById(typeId)].filter((d): d is CommonType => !!d));
+    if (defs.length === 0) {
       return NextResponse.json({ error: "Tipo no soportado" }, { status: 400 });
     }
 
@@ -47,13 +54,17 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ places: cached.places, cached: true });
     }
 
-    const selectors = def.osm
-      .map(
-        (s) =>
-          `node${s}(around:${radius},${lat},${lng});way${s}(around:${radius},${lat},${lng});`
+    const selectors = defs
+      .flatMap((def) =>
+        def.osm.map(
+          (s) =>
+            `node${s}(around:${radius},${lat},${lng});way${s}(around:${radius},${lat},${lng});`
+        )
       )
       .join("\n");
-    const query = `[out:json][timeout:20];\n(\n${selectors}\n);\nout center 60;`;
+    // Tope del escaneo alto (5 tipos juntos pueden ser cientos); por tipo, 60 como siempre.
+    const outLimit = isScan ? 400 : 60;
+    const query = `[out:json][timeout:20];\n(\n${selectors}\n);\nout center ${outLimit};`;
 
     // Espejos Overpass en orden (30-nov-2026): overpass-api.de se satura y
     // desde las IPs de Vercel llegó a colgar (timeout del abort) o contestar
@@ -105,12 +116,17 @@ export async function GET(req: NextRequest) {
         const pLat = e.lat ?? e.center?.lat;
         const pLng = e.lon ?? e.center?.lon;
         if (pLat == null || pLng == null) return null;
+        // Escaneo combinado: el tipo de CADA elemento se infiere de sus tags
+        // (amenity/shop); los elementos ajenos a los servicios pedidos se
+        // descartan. Consulta por tipo: todos responden al mismo selector.
+        const elType = isScan ? commonTypeForTags(e.tags) : typeId;
+        if (!elType) return null;
         return {
           id: `${e.type}/${e.id}`,
           name: e.tags?.name ?? e.tags?.brand ?? e.tags?.operator ?? "Sin nombre",
           lat: pLat,
           lng: pLng,
-          type: typeId,
+          type: elType,
           distanceKm: haversineKm({ lat, lng }, { lat: pLat, lng: pLng }),
         } satisfies NearbyPlace;
       })
@@ -122,7 +138,7 @@ export async function GET(req: NextRequest) {
         return true;
       })
       .sort((a, b) => a.distanceKm - b.distanceKm)
-      .slice(0, 40);
+      .slice(0, isScan ? 400 : 40);
 
     cache.set(cell, { ts: Date.now(), places });
 

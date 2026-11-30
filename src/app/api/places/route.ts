@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { haversineKm, SINGULAR_CATEGORIES } from "@/lib/geo";
+import { haversineKm, categoryLabel } from "@/lib/geo";
 import { validatePlaceInput } from "@/lib/server/moderation";
 import { placeCoverUrl } from "@/lib/image-urls";
 import { ipHashOf } from "@/lib/admin-auth";
@@ -116,8 +116,8 @@ async function loadCatalogFromDb(): Promise<PlaceDTO[]> {
       name: r.name,
       description: r.description,
       category: r.category,
-      categoryLabel:
-        SINGULAR_CATEGORIES.find((c) => c.id === r.category)?.label ?? "Lugar singular",
+      // Guía + servicios esenciales sugeribles (Farmacia, Gasolinera…).
+      categoryLabel: categoryLabel(r.category),
       lat: r.lat,
       lng: r.lng,
       address: r.address,

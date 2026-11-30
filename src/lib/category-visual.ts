@@ -7,6 +7,8 @@
  *  - los pines DivIcon de Leaflet (mapa), vía categorySvg().
  */
 
+import { SERVICE_VISUALS } from "@/lib/service-visual";
+
 export type CategoryVisual = {
   /** Trazos internos del icono (viewBox 24×24, stroke). */
   svg: string;
@@ -75,6 +77,13 @@ export const CATEGORY_VISUALS = {
     fg: "#57534e",
     bg: "#f5f5f4",
   },
+  // Servicios esenciales sugeribles (30-nov-2026, petición de la usuaria):
+  // el formulario «Sugiere un lugar» acepta Farmacia/Gasolinera/Tienda/Bar/
+  // Hospital como categoría de un lugar singular. Sus IDs SON los ids de
+  // COMMON_TYPES, y sus visuales son EXACTAMENTE las del chip y del pin del
+  // servicio (service-visual.ts): un lugar publicado como "pharmacy" se ve
+  // igual que los puntos de farmacia de OpenStreetMap.
+  ...SERVICE_VISUALS,
 } satisfies Record<string, CategoryVisual>;
 
 export type CategoryVisualId = keyof typeof CATEGORY_VISUALS;

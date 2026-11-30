@@ -2,7 +2,7 @@
  * Validación de entradas para lugares y reseñas (formatos y principios de
  * publicación de RutaViva). Compartida por los endpoints públicos y de admin.
  */
-import { SINGULAR_CATEGORIES } from "@/lib/geo";
+import { isValidPlaceCategory } from "@/lib/geo";
 
 export const MAX_PHOTO_CHARS = 2_600_000; // ~1.9 MB binarios en base64
 export const MAX_PHOTOS_PER_REVIEW = 3;
@@ -110,7 +110,10 @@ export function validatePlaceInput(body: unknown): Valid<PlaceInput> | Invalid {
   if (!Number.isFinite(lng) || lng < -180 || lng > 180) {
     return { ok: false, error: "Longitud inválida" };
   }
-  if (!SINGULAR_CATEGORIES.some((c) => c.id === category)) {
+  // Categorías válidas: lugares singulares de la guía + servicios esenciales
+  // sugeribles (Farmacia, Gasolinera, Tienda, Bar, Hospital — 30-nov-2026,
+  // petición de la usuaria).
+  if (!isValidPlaceCategory(category)) {
     return { ok: false, error: "Categoría no válida" };
   }
   if (tips && tips.length > 200) {

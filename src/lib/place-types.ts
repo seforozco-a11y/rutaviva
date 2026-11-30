@@ -75,6 +75,12 @@ export type PlaceDetail = {
   category?: string;
   categoryLabel: string;
   color?: string;
+  /**
+   * Id del servicio esencial (pharmacy, fuel, tiendas, bares, hospital)
+   * cuando la ficha es de un lugar común de OpenStreetMap: alimenta el
+   * icono representativo del badge (ServiceIcon).
+   */
+  serviceId?: string;
   description?: string;
   address?: string | null;
   tips?: string | null;

@@ -9,12 +9,14 @@ import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
+  SelectLabel,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
 import { PhotoUpload, type FormPhoto } from "@/components/rutaviva/photo-upload";
-import { SINGULAR_CATEGORIES } from "@/lib/geo";
+import { SERVICE_PLACE_CATEGORIES, SINGULAR_CATEGORIES, isValidPlaceCategory } from "@/lib/geo";
 import type { Coordinates } from "@/lib/place-types";
 
 /** Valores editables del formulario de lugares del panel (todo como texto para los inputs). */
@@ -63,7 +65,8 @@ export function placeChecks(v: PlaceFormValues) {
   return {
     name: v.name.trim().length >= 3,
     description: v.description.trim().length >= 30,
-    category: SINGULAR_CATEGORIES.some((c) => c.id === v.category),
+    // Lugares de la guía + servicios esenciales sugeribles (30-nov-2026).
+    category: isValidPlaceCategory(v.category),
     location:
       Number.isFinite(lat) &&
       Number.isFinite(lng) &&
@@ -179,12 +182,27 @@ export function PlaceFieldsForm({
           <SelectTrigger id={`${idPrefix}-category`} className="h-11 rounded-xl">
             <SelectValue placeholder="Elige una categoría" />
           </SelectTrigger>
-          <SelectContent>
-            {SINGULAR_CATEGORIES.map((c) => (
-              <SelectItem key={c.id} value={c.id}>
-                {c.label}
-              </SelectItem>
-            ))}
+          <SelectContent className="max-h-80">
+            {/* Los mismos dos grupos del formulario público (30-nov-2026):
+                la guía y los servicios esenciales sugeribles — un lugar
+                enviado como "Farmacia" se valida, publica y edita sin
+                caer a "Otro". */}
+            <SelectGroup>
+              <SelectLabel>Lugares de la guía</SelectLabel>
+              {SINGULAR_CATEGORIES.map((c) => (
+                <SelectItem key={c.id} value={c.id}>
+                  {c.label}
+                </SelectItem>
+              ))}
+            </SelectGroup>
+            <SelectGroup>
+              <SelectLabel>Servicios esenciales</SelectLabel>
+              {SERVICE_PLACE_CATEGORIES.map((c) => (
+                <SelectItem key={c.id} value={c.id}>
+                  {c.label}
+                </SelectItem>
+              ))}
+            </SelectGroup>
           </SelectContent>
         </Select>
       </div>

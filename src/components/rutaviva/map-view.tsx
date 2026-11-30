@@ -5,14 +5,10 @@ import dynamic from "next/dynamic";
 import { useRef, useState } from "react";
 import {
   AlertTriangle,
-  Beer,
-  Fuel,
   Loader2,
   LocateFixed,
   MapPin,
-  Pill,
   Settings,
-  ShoppingBasket,
   X,
 } from "lucide-react";
 import { ensureLocationPermission, isNativeApp, openAppSettings, openLocationSettings } from "./gps";
@@ -23,12 +19,15 @@ import {
   SINGULAR_CATEGORIES,
   categoriesByProximity,
   formatDistance,
+  mapServiceById,
+  servicesByProximity,
   type MapServiceId,
   type SingularCategoryId,
 } from "@/lib/geo";
 import { categoryVisual } from "@/lib/category-visual";
 import { ScrollHint } from "./scroll-hint";
 import { CategoryIcon } from "./category-icon";
+import { ServiceIcon } from "./service-icon";
 import { PlaceFinder } from "./place-finder";
 import type {
   Coordinates,
@@ -36,6 +35,7 @@ import type {
   PlaceDetail,
   SingularPlaceDTO,
 } from "@/lib/place-types";
+import type { ServiceScan } from "@/lib/nearby-client";
 import type { MapFocus, ServiceOverlay } from "./map-canvas";
 
 /** Leaflet solo en el navegador (evita errores de SSR). */
@@ -86,10 +86,13 @@ function openSingular(p: SingularPlaceDTO, onSelect: (d: PlaceDetail) => void) {
   });
 }
 
-/** Abre la ficha de un servicio esencial OSM (kind "common", con su color). */
+/**
+ * Abre la ficha de un servicio esencial OSM (kind "common", con su color e
+ * id de servicio para el icono representativo del badge).
+ */
 function openCommon(
   n: NearbyPlaceDTO,
-  svc: { label: string; color: string },
+  svc: { id: string; label: string; color: string },
   onSelect: (d: PlaceDetail) => void
 ) {
   onSelect({
@@ -101,16 +104,9 @@ function openCommon(
     distanceKm: n.distanceKm,
     categoryLabel: svc.label,
     color: svc.color,
+    serviceId: svc.id,
   });
 }
-
-/** Icono lucide por servicio esencial (chips y tarjetas de la franja). */
-const SERVICE_ICONS: Record<MapServiceId, typeof Pill> = {
-  pharmacy: Pill,
-  fuel: Fuel,
-  tiendas: ShoppingBasket,
-  bares: Beer,
-};
 
 /** Marca de tiempo del último despliegue por gesto; evita un "click fantasma" tras el arrastre. */
 let lastSwipeOpenAt = 0;
@@ -182,11 +178,19 @@ type MapViewProps = {
    * del buscador del mapa → la app centra el mapa ahí y abre la ficha.
    */
   onFinderPick: (p: SingularPlaceDTO) => void;
-  /** Servicio esencial activo (farmacias, gasolineras, tiendas, bares) o null. */
+  /**
+   * Servicio esencial activo (farmacias, gasolineras, tiendas, bares,
+   * hospitales) o null.
+   */
   serviceFilter: MapServiceId | null;
   onServiceFilterChange: (id: MapServiceId | null) => void;
-  /** Resultados OSM del servicio activo (en vivo, ordenados por cercanía). */
-  servicePlaces: NearbyPlaceDTO[];
+  /**
+   * Resultado del ESCANEO COMBINADO de Overpass por tipo de servicio (en
+   * vivo, cada lista ya ordenada por cercanía): alimenta el orden de los
+   * chips, la franja y los pines. null mientras no haya datos.
+   */
+  serviceByType: ServiceScan | null;
+  /** true mientras el escaneo combinado sigue sin datos. */
   serviceLoading: boolean;
   serviceError: string | null;
   onRetryServices: () => void;
@@ -208,7 +212,7 @@ export function MapView({
   onFinderPick,
   serviceFilter,
   onServiceFilterChange,
-  servicePlaces,
+  serviceByType,
   serviceLoading,
   serviceError,
   onRetryServices,
@@ -234,18 +238,19 @@ export function MapView({
     ? (SINGULAR_CATEGORIES.find((c) => c.id === filter)?.label ?? "")
     : "";
 
-  // Servicio esencial activo (farmacias, gasolineras, tiendas, bares): su
-  // visual alimenta chips, franja inferior y la capa de puntos del mapa.
+  // Servicio esencial activo (farmacias, gasolineras, tiendas, bares,
+  // hospitales): su visual alimenta chips, franja inferior y la capa de
+  // pines del mapa.
   const serviceVisual = serviceFilter
     ? (MAP_SERVICES.find((s) => s.id === serviceFilter) ?? null)
     : null;
   const serviceOverlay: ServiceOverlay = serviceVisual
     ? { id: serviceVisual.id, label: serviceVisual.label, color: serviceVisual.color }
     : null;
+  // Resultados del servicio activo: ya vienen ordenados por cercanía desde
+  // el escaneo combinado; la franja muestra los 10 más próximos.
   const stripServices = serviceVisual
-    ? [...servicePlaces]
-        .sort((a, b) => a.distanceKm - b.distanceKm)
-        .slice(0, 10)
+    ? (serviceByType?.[serviceVisual.id] ?? []).slice(0, 10)
     : [];
 
   // Chips por categoría en orden dinámico: primero las categorías con más
@@ -256,6 +261,12 @@ export function MapView({
   // participa: es el primer chip fijo.
   const chipsOrder = categoriesByProximity(places);
 
+  // Chips de SERVICIO también en orden dinámico por cercanía (30-nov-2026,
+  // petición de la usuaria: «la misma estructura del orden que los demás»):
+  // primero el servicio con más lugares a ≤1 km según el escaneo combinado;
+  // sin datos del escaneo aún, quedan en su orden base.
+  const svcChipsOrder = servicesByProximity(serviceByType);
+
   return (
     <div className="absolute inset-0">
       <MapCanvas
@@ -265,7 +276,9 @@ export function MapView({
         focus={focus}
         onSelect={onSelect}
         serviceOverlay={serviceOverlay}
-        servicePlaces={servicePlaces}
+        servicePlaces={
+          serviceVisual ? (serviceByType?.[serviceVisual.id] ?? []) : []
+        }
       />
 
       {/* Capa superior: marca, estado de ubicación y filtros. El pr-16 evita
@@ -352,26 +365,25 @@ export function MapView({
             label="Cerca de mí"
             icon={<LocateFixed className="h-3.5 w-3.5" />}
           />
-          {/* Servicios esenciales (30-nov, petición de la usuaria): la
-              portada promete «todo lo esencial — farmacias, gasolineras,
-              tiendas y más», y un turista necesita ubicarlos al instante.
-              El punto de color del chip anuncia el color de los puntos
-              que aparecerán en el mapa. */}
-          {MAP_SERVICES.map((s) => (
-            <FilterChip
-              key={`svc-${s.id}`}
-              active={serviceFilter === s.id}
-              onClick={() => onServiceFilterChange(serviceFilter === s.id ? null : s.id)}
-              label={s.label}
-              icon={
-                <span
-                  className="h-2 w-2 rounded-full border border-white/70"
-                  style={{ background: s.color }}
-                  aria-hidden
-                />
-              }
-            />
-          ))}
+          {/* Servicios esenciales (30-nov + Hospitales 1-dic, peticiones de
+              la usuaria): la portada promete «todo lo esencial — farmacias,
+              gasolineras, tiendas y más», y un turista necesita ubicarlos al
+              instante. ORDENADOS POR CERCANÍA igual que las categorías y con
+              el MISMO icono representativo que después verá en su pin del
+              mapa (service-visual.ts). */}
+          {svcChipsOrder.map((id) => {
+            const s = mapServiceById(id);
+            if (!s) return null;
+            return (
+              <FilterChip
+                key={`svc-${s.id}`}
+                active={serviceFilter === s.id}
+                onClick={() => onServiceFilterChange(serviceFilter === s.id ? null : s.id)}
+                label={s.label}
+                icon={<ServiceIcon id={s.id} className="h-3.5 w-3.5" />}
+              />
+            );
+          })}
           {chipsOrder.map((c) => (
             <FilterChip
               key={c.id}
@@ -401,7 +413,6 @@ export function MapView({
           {serviceVisual ? (
             <>
               {stripServices.map((n) => {
-                const Icon = SERVICE_ICONS[serviceVisual.id];
                 return (
                   <button
                     key={n.id}
@@ -421,7 +432,7 @@ export function MapView({
                         role="img"
                         aria-label={`Servicio: ${serviceVisual.label}`}
                       >
-                        <Icon className="h-4 w-4" aria-hidden />
+                        <ServiceIcon id={serviceVisual.id} className="h-4 w-4" />
                       </span>
                     </div>
                     <div className="mt-2 flex items-center gap-2">
@@ -429,7 +440,7 @@ export function MapView({
                         className="gap-1 border-0 hover:opacity-90"
                         style={{ background: `${serviceVisual.color}1a`, color: serviceVisual.color }}
                       >
-                        <Icon className="h-3 w-3" aria-hidden />
+                        <ServiceIcon id={serviceVisual.id} className="h-3 w-3" />
                         {serviceVisual.label}
                       </Badge>
                       {origin && (

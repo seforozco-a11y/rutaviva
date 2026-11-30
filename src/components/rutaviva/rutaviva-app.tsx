@@ -14,7 +14,7 @@ import { PlaceDetailSheet } from "./place-detail-sheet";
 import { AboutPanel } from "./about-panel";
 import { AdminPanel } from "./admin/admin-panel";
 import { ReportDialog } from "./report-dialog";
-import { fetchNearbyPlaces, clearNearbyCache } from "@/lib/nearby-client";
+import { fetchNearbyPlaces, fetchServiceScan, clearNearbyCache } from "@/lib/nearby-client";
 import { useToast } from "@/hooks/use-toast";
 import { COMMON_TYPES, type MapServiceId } from "@/lib/geo";
 import type {
@@ -64,12 +64,12 @@ export function RutavivaApp() {
   const [originSource, setOriginSource] = useState<"gps" | "demo" | null>(null);
   const [locating, setLocating] = useState(false);
   const [gpsProblem, setGpsProblem] = useState<GpsProblem | null>(null);
-  // Filtro del mapa: categoría singular elegida o null (todas). Los chips
-  // del mapa son las categorías (Playa, Mirador, Monumento…) y — desde el
-  // 30-nov-2026, petición de la usuaria — también los SERVICIOS ESENCIALES
-  // de OpenStreetMap (Farmacias, Gasolineras, Tiendas, Bares), que viven en
-  // `svcFilter`. Ambos filtros son MUTUAMENTE EXCLUYENTES: lo garantizan
-  // los dos manejadores de abajo, y «Cerca de mí» limpia ambos.
+  // Chips del mapa: los servicios esenciales de OpenStreetMap (Farmacias,
+  // Gasolineras, Tiendas, Bares, Hospitales) viven en `svcFilter` —
+  // REORDENADOS POR CERCANÍA con el resultado del escaneo combinado, igual
+  // que las categorías singulares (ambos estados son MUTUAMENTE
+  // EXCLUYENTES: lo garantizan los dos manejadores de abajo, y «Cerca de
+  // mí» limpia ambos).
   const [filter, setFilter] = useState<MapFilter>(null);
   const [svcFilter, setSvcFilter] = useState<MapServiceId | null>(null);
   const [listTab, setListTab] = useState<"singulares" | "servicios">("singulares");
@@ -121,15 +121,17 @@ export function RutavivaApp() {
     })),
   });
 
-  // Query del SERVICIO ESENCIAL activo EN EL MAPA (chip Farmacias/
-  // Gasolineras/Tiendas/Bares): UNA sola consulta Overpass a la vez, solo
-  // mientras el chip está activo y hay origen. Comparte queryKey con las
-  // queries de la pestaña Servicios (misma caché: lo que ya se cargó ahí
-  // aparece al instante en el mapa y viceversa).
-  const svcQuery = useQuery({
-    queryKey: ["nearby", svcFilter, origin?.lat ?? null, origin?.lng ?? null],
-    queryFn: () => fetchNearbyPlaces(origin as Coordinates, svcFilter as string),
-    enabled: svcFilter !== null && origin !== null && view === "map",
+  // ESCANEO COMBINADO de servicios en el MAPA (30-nov-2026): UNA consulta
+  // Overpass para los 5 servicios esenciales (Farmacias, Gasolineras,
+  // Tiendas, Bares y — nuevo — Hospitales) mientras se ve el mapa. De un
+  // solo viaje salen: el ORDEN DE LOS CHIPS por cercanía a la ubicación del
+  // usuario (misma estructura que las categorías singulares, petición de la
+  // usuaria), los pines con imagen representativa y las tarjetas de la
+  // franja — sin esperar otra consulta al tocar un chip.
+  const svcScanQuery = useQuery({
+    queryKey: ["svc-scan", origin?.lat ?? null, origin?.lng ?? null],
+    queryFn: () => fetchServiceScan(origin as Coordinates),
+    enabled: origin !== null && view === "map",
     retry: 1,
     staleTime: 5 * 60 * 1000,
   });
@@ -424,6 +426,7 @@ export function RutavivaApp() {
   const handleRetryNearby = useCallback(() => {
     clearNearbyCache();
     queryClient.invalidateQueries({ queryKey: ["nearby"] });
+    queryClient.invalidateQueries({ queryKey: ["svc-scan"] });
   }, [queryClient]);
 
   const placesError =
@@ -456,10 +459,10 @@ export function RutavivaApp() {
                 onFinderPick={handleFinderPick}
                 serviceFilter={svcFilter}
                 onServiceFilterChange={handleServiceFilterChange}
-                servicePlaces={svcQuery.data ?? []}
-                serviceLoading={svcQuery.isLoading}
+                serviceByType={svcScanQuery.data ?? null}
+                serviceLoading={svcScanQuery.isLoading}
                 serviceError={
-                  svcQuery.isError
+                  svcScanQuery.isError
                     ? "No pudimos consultar los servicios de OpenStreetMap. Revisa tu conexión e intenta de nuevo."
                     : null
                 }

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { SINGULAR_CATEGORIES } from "@/lib/geo";
+import { categoryLabel } from "@/lib/geo";
 import { photoImageUrl, placeCoverUrl } from "@/lib/image-urls";
 
 export const dynamic = "force-dynamic";
@@ -150,8 +150,8 @@ async function buildDetailBody(id: string): Promise<Record<string, unknown> | nu
       name: place.name,
       description: place.description,
       category: place.category,
-      categoryLabel:
-        SINGULAR_CATEGORIES.find((c) => c.id === place.category)?.label ?? "Lugar singular",
+      // Guía + servicios esenciales sugeribles (Farmacia, Gasolinera…).
+      categoryLabel: categoryLabel(place.category),
       lat: place.lat,
       lng: place.lng,
       address: place.address,

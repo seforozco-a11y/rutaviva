@@ -60,8 +60,41 @@ export const SINGULAR_CATEGORIES = [
 
 export type SingularCategoryId = (typeof SINGULAR_CATEGORIES)[number]["id"];
 
+/**
+ * Categorías de SERVICIOS ESENCIALES que el público puede sugerir y el
+ * equipo publicar como lugares singulares (30-nov-2026, petición de la
+ * usuaria: que estos lugares también aparezcan en la lista «Categoría» del
+ * formulario «Sugiere un lugar»). Los IDs SON los ids de COMMON_TYPES: un
+ * lugar publicado como "pharmacy" comparte visual (service-visual.ts vía
+ * category-visual.ts) y etiqueta con el servicio de OpenStreetMap, y deja
+ * abierta la puerta a mezclar ambos orígenes en un futuro.
+ *
+ * NOTA: NO van en SINGULAR_CATEGORIES a propósito — esa lista alimenta los
+ * chips del mapa (habría chips duplicados con los chips de servicio) y el
+ * orden por cercanía de categorías.
+ */
+export const SERVICE_PLACE_CATEGORIES = [
+  { id: "pharmacy", label: "Farmacia" },
+  { id: "fuel", label: "Gasolinera" },
+  { id: "tiendas", label: "Tienda" },
+  { id: "bares", label: "Bar" },
+  { id: "hospital", label: "Hospital" },
+] as const;
+
+/** ¿El id es una categoría válida para un lugar singular (guía o servicio)? */
+export function isValidPlaceCategory(id: string): boolean {
+  return (
+    SINGULAR_CATEGORIES.some((c) => c.id === id) ||
+    SERVICE_PLACE_CATEGORIES.some((c) => c.id === id)
+  );
+}
+
 export function categoryLabel(id: string): string {
-  return SINGULAR_CATEGORIES.find((c) => c.id === id)?.label ?? "Lugar singular";
+  return (
+    SINGULAR_CATEGORIES.find((c) => c.id === id)?.label ??
+    SERVICE_PLACE_CATEGORIES.find((c) => c.id === id)?.label ??
+    "Lugar singular"
+  );
 }
 
 /**
@@ -115,24 +148,49 @@ export const COMMON_TYPES = [
   { id: "restaurant", label: "Comida", color: "#ea580c", osm: ['["amenity"="restaurant"]', '["amenity"="fast_food"]', '["amenity"="cafe"]'] },
 ] as const;
 
-export type CommonTypeId = (typeof COMMON_TYPES)[number]["id"];
+export type CommonType = (typeof COMMON_TYPES)[number];
+
+export type CommonTypeId = CommonType["id"];
 
 export function commonTypeById(id: string) {
   return COMMON_TYPES.find((t) => t.id === id);
 }
 
 /**
+ * Clasifica un elemento devuelto por Overpass según sus tags → id de
+ * COMMON_TYPES (o null si no corresponde a ningún tipo conocido). La
+ * necesita el ESCANEO COMBINADO de servicios (fetchServiceScan): una sola
+ * consulta para los 5 tipos, donde cada elemento llega sin marca del
+ * selector que lo atrapó — se infiere de sus tags amenity/shop.
+ * Los selectores de COMMON_TYPES son filtros de igualdad
+ * ["clave"="valor"], así que el mapeo es directo.
+ */
+export function commonTypeForTags(
+  tags: Record<string, string> | undefined | null
+): CommonTypeId | null {
+  if (!tags) return null;
+  for (const t of COMMON_TYPES) {
+    for (const sel of t.osm) {
+      const m = /^\["([^"]+)"="([^"]+)"\]$/.exec(sel);
+      if (m && tags[m[1]] === m[2]) return t.id;
+    }
+  }
+  return null;
+}
+
+/**
  * Servicios esenciales con CHIP PROPIO EN EL MAPA (30-nov, petición de la
  * usuaria: la portada promete «encuentra todo lo esencial: farmacias,
  * gasolineras, tiendas y más» y un turista local/foráneo necesita esas
- * ubicaciones — «agrega también bares»). Cada chip dispara UNA consulta a
- * OpenStreetMap (Overpass, vía fetchNearbyPlaces) SOLO mientras está activo;
- * su resultado se dibuja como puntos .rv-dot y tarjetas en la franja
- * inferior, con ficha kind:"common".
+ * ubicaciones — «agrega también bares»; 1-dic: «agrega también otro para
+ * hospitales»). El resultado del ESCANEO COMBINADO de Overpass
+ * (fetchServiceScan: UNA consulta para los 5 tipos) alimenta los chips,
+ * sus pines con imagen representativa y las tarjetas de la franja inferior,
+ * con ficha kind:"common".
  *
  * Color/label se derivan de COMMON_TYPES (fuente única de verdad).
  */
-const MAP_SERVICE_IDS = ["pharmacy", "fuel", "tiendas", "bares"] as const;
+const MAP_SERVICE_IDS = ["pharmacy", "fuel", "tiendas", "bares", "hospital"] as const;
 export type MapServiceId = (typeof MAP_SERVICE_IDS)[number];
 
 export const MAP_SERVICES = MAP_SERVICE_IDS.map((id) => {
@@ -144,6 +202,35 @@ export const MAP_SERVICES = MAP_SERVICE_IDS.map((id) => {
     color: string;
   };
 });
+
+/**
+ * Servicios del mapa reordenados por cercanía a la ubicación del usuario —
+ * la MISMA estructura de orden que las categorías singulares
+ * (categoriesByProximity, 17-nov; petición de la usuaria del 1-dic: «dale la
+ * misma estructura del orden que los demás lugares»): primero los servicios
+ * con MÁS lugares dentro del radio (1 km por defecto); desempate por total
+ * de lugares en el radio del escaneo; empate final → orden base de
+ * MAP_SERVICES (Array.prototype.sort es estable). «Cerca de mí» no
+ * participa: es el primer chip fijo del mapa.
+ *
+ * Si aún no hay datos del escaneo (Overpass sin responder), el caller pasa
+ * null/undefined y los chips quedan en su orden base.
+ */
+export function servicesByProximity(
+  byType: Readonly<Record<string, ReadonlyArray<{ distanceKm: number }>>> | null | undefined,
+  radiusKm = 1,
+): MapServiceId[] {
+  return [...MAP_SERVICES]
+    .sort((a, b) => {
+      const ra = byType?.[a.id];
+      const rb = byType?.[b.id];
+      const nearA = ra ? ra.reduce((n, p) => (p.distanceKm <= radiusKm ? n + 1 : n), 0) : 0;
+      const nearB = rb ? rb.reduce((n, p) => (p.distanceKm <= radiusKm ? n + 1 : n), 0) : 0;
+      if (nearA !== nearB) return nearB - nearA;
+      return (rb?.length ?? 0) - (ra?.length ?? 0);
+    })
+    .map((s) => s.id);
+}
 
 export function mapServiceById(id: string) {
   return COMMON_TYPES.find((t) => t.id === id) as

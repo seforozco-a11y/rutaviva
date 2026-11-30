@@ -49,6 +49,7 @@ import { directionsUrl, formatDistance } from "@/lib/geo";
 import { postJson } from "@/lib/fetch-json";
 import { categoryVisual } from "@/lib/category-visual";
 import { CategoryIcon } from "./category-icon";
+import { ServiceIcon } from "./service-icon";
 import type { PlaceDetail, PlaceDetailResponse } from "@/lib/place-types";
 
 type PlaceDetailSheetProps = {
@@ -216,6 +217,11 @@ function SheetBody({
           >
             {detail.kind === "singular" && (
               <CategoryIcon category={detail.category} className="h-3.5 w-3.5" />
+            )}
+            {/* Servicios esenciales OSM: su icono representativo (píldora,
+                dispensario, canasta, jarra, hospital) junto al nombre. */}
+            {detail.kind === "common" && detail.serviceId && (
+              <ServiceIcon id={detail.serviceId} className="h-3.5 w-3.5" />
             )}
             {detail.categoryLabel}
           </Badge>

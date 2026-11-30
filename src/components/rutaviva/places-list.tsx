@@ -263,6 +263,7 @@ export function PlacesList({
                     distanceKm: n.distanceKm,
                     categoryLabel: t.label,
                     color: t.color,
+                    serviceId: t.id,
                   })
                 }
               />
