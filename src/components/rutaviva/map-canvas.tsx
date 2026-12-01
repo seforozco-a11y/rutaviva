@@ -19,9 +19,17 @@ export type MapFocus = { lat: number; lng: number; zoom?: number; k: number };
 
 /**
  * Servicio esencial activo sobre el mapa (chip Farmacias/Gasolineras/
- * Tiendas/Bares/Hospitales): mientras hay uno, SUS lugares de OpenStreetMap
- * sustituyen a los pines de lugares singulares (así era antes de la 134de2d
- * y evita mezclar dos capas que compiten por la atención).
+ * Tiendas/Bares/Hospitales/Hoteles).
+ *
+ * 1-dic-2026 (reporte de la usuaria desde la APK, El Colomo): con un chip de
+ * servicio activo los pines del catálogo DESAPARECÍAN — su «Farmacia del …»
+ * publicada como lugar se ocultaba al tocar «Farmacias» y, si OpenStreetMap
+ * tardaba o fallaba en la red del teléfono, el mapa quedaba VACÍO (solo el
+ * punto GPS y la franja «Buscando…»). Ahora los pines del catálogo de la
+ * MISMA categoría del servicio (category === service.id) se SUMAN a los
+ * resultados en vivo de OpenStreetMap: la farmacia cargada por el equipo
+ * siempre aparece, con su pin singular de siempre, haya o no respuesta de
+ * Overpass.
  */
 export type ServiceOverlay = { id: string; label: string; color: string } | null;
 
@@ -261,23 +269,43 @@ export function MapCanvas({
         </>
       )}
 
-      {serviceOverlay
-        ? servicePlaces.map((n) => (
+      {serviceOverlay ? (
+        <>
+          {/* Lugares del CATÁLOGO de la misma categoría del servicio
+              (1-dic-2026, reporte de la usuaria: su farmacia publicada como
+              lugar desaparecía al tocar el chip «Farmacias»). Con el servicio
+              activo SOLO se muestran los del servicio — el resto del catálogo
+              se oculta para no competir por la atención, igual que antes. */}
+          {singularPlaces
+            .filter((p) => p.category === serviceOverlay.id)
+            .map((p) => (
+              <Marker
+                key={`cat-${p.id}`}
+                position={[p.lat, p.lng]}
+                icon={singularIcon(p.category)}
+                eventHandlers={{ click: () => toDetail(p, onSelect) }}
+              />
+            ))}
+          {/* Resultados EN VIVO de OpenStreetMap del servicio activo. */}
+          {servicePlaces.map((n) => (
             <Marker
-              key={n.id}
+              key={`osm-${n.id}`}
               position={[n.lat, n.lng]}
               icon={servicePin(serviceOverlay.id)}
               eventHandlers={{ click: () => openCommon(n) }}
             />
-          ))
-        : visiblePlaces.map((p) => (
+          ))}
+        </>
+      ) : (
+        visiblePlaces.map((p) => (
           <Marker
             key={p.id}
             position={[p.lat, p.lng]}
             icon={singularIcon(p.category)}
             eventHandlers={{ click: () => toDetail(p, onSelect) }}
           />
-        ))}
+        ))
+      )}
     </MapContainer>
   );
 }

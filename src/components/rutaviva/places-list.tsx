@@ -249,11 +249,11 @@ export function PlacesList({
         </>
       )}
 
-      {/* Servicios (OSM en vivo) */}
+      {/* Servicios (OSM en vivo + catálogo) */}
       {tab === "servicios" && (
         <div className="space-y-3">
           <p className="text-sm text-stone-500">
-            Lugares comunes de OpenStreetMap a ~1.5 km de ti, en vivo y sin límite de catálogo.
+            En vivo de OpenStreetMap a ~1.5 km de ti, junto con los lugares publicados en RutaViva de cada categoría.
           </p>
           {!origin ? (
             <EmptyState
@@ -261,27 +261,53 @@ export function PlacesList({
               text="Usa el botón de centrar en el mapa o vuelve a la portada para activar el GPS."
             />
           ) : (
-            COMMON_TYPES.map((t) => (
-              <ServiceRow
-                key={t.id}
-                type={t}
-                places={nearby.filter((n) => n.type === t.id)}
-                loading={nearbyLoading}
-                onOpen={(n) =>
-                  onSelect({
-                    kind: "common",
-                    id: n.id,
-                    name: n.name,
-                    lat: n.lat,
-                    lng: n.lng,
-                    distanceKm: n.distanceKm,
-                    categoryLabel: t.label,
-                    color: t.color,
-                    serviceId: t.id,
-                  })
-                }
-              />
-            ))
+            COMMON_TYPES.map((t) => {
+              // FRANJA FUSIONADA en la lista (1-dic-2026, reporte de la
+              // usuaria): los lugares del catálogo de la misma categoría
+              // (su «Farmacia del …» publicada como lugar) aparecen JUNTO
+              // a los resultados en vivo de OpenStreetMap — igual que en
+              // el mapa, para que el servicio se entienda igual en todas
+              // las ventanas.
+              const items: ServiceRowItem[] = [
+                ...nearby.filter((n) => n.type === t.id).map((n) => ({ n })),
+                ...places
+                  .filter((p) => p.category === t.id)
+                  .map((p) => ({
+                    n: {
+                      id: p.id,
+                      name: p.name,
+                      lat: p.lat,
+                      lng: p.lng,
+                      type: t.id,
+                      distanceKm: p.distanceKm ?? 1e9,
+                    },
+                    singular: p,
+                  })),
+              ];
+              return (
+                <ServiceRow
+                  key={t.id}
+                  type={t}
+                  items={items}
+                  loading={nearbyLoading}
+                  onOpenItem={({ n, singular }) =>
+                    singular
+                      ? onSelect(singularDetail(singular))
+                      : onSelect({
+                          kind: "common",
+                          id: n.id,
+                          name: n.name,
+                          lat: n.lat,
+                          lng: n.lng,
+                          distanceKm: n.distanceKm,
+                          categoryLabel: t.label,
+                          color: t.color,
+                          serviceId: t.id,
+                        })
+                  }
+                />
+              );
+            })
           )}
           {nearbyError && (
             <ErrorBox
@@ -337,18 +363,57 @@ function Chip({
   );
 }
 
+/**
+ * Elemento de una sección de servicio en la pestaña Servicios: puede venir
+ * EN VIVO de OpenStreetMap o del CATÁLOGO (los lugares publicados como
+ * Farmacia/Gasolinera/Tienda/Bar/Hospital/Hotel — 1-dic-2026, reporte de la
+ * usuaria: su «Farmacia del …» no aparecía bajo el servicio).
+ */
+type ServiceRowItem = {
+  n: NearbyPlaceDTO;
+  /** Lugar del catálogo detrás del elemento (undefined si es de OSM). */
+  singular?: SingularPlaceDTO;
+};
+
+/** Ficha singular estándar (la misma que abre la pestaña Singulares). */
+function singularDetail(p: SingularPlaceDTO): PlaceDetail {
+  return {
+    kind: "singular",
+    id: p.id,
+    name: p.name,
+    lat: p.lat,
+    lng: p.lng,
+    distanceKm: p.distanceKm,
+    category: p.category,
+    categoryLabel: p.categoryLabel,
+    description: p.description,
+    address: p.address,
+    tips: p.tips,
+    imageUrl: p.imageUrl,
+  };
+}
+
+/**
+ * Sección de un servicio esencial en la pestaña Servicios. 1-dic-2026
+ * (reporte de la usuaria): la lista de «cerca de ti» FUSIONA los resultados
+ * en vivo de OpenStreetMap con los lugares del catálogo de la misma
+ * categoría, ordenados por cercanía — abrir uno del catálogo abre su ficha
+ * singular completa (descripción, fotos, reseñas).
+ */
 function ServiceRow({
   type,
-  places,
+  items,
   loading,
-  onOpen,
+  onOpenItem,
 }: {
   type: (typeof COMMON_TYPES)[number];
-  places: NearbyPlaceDTO[];
+  items: ServiceRowItem[];
   loading: boolean;
-  onOpen: (n: NearbyPlaceDTO) => void;
+  onOpenItem: (item: ServiceRowItem) => void;
 }) {
-  const near = [...places].sort((a, b) => a.distanceKm - b.distanceKm).slice(0, 3);
+  const near = [...items]
+    .sort((a, b) => a.n.distanceKm - b.n.distanceKm)
+    .slice(0, 3);
   return (
     <section className="rounded-2xl border border-stone-200 bg-white p-4 shadow-sm">
       <div className="flex items-center gap-2">
@@ -359,21 +424,24 @@ function ServiceRow({
         />
         <h2 className="text-sm font-bold text-stone-800">{type.label}</h2>
         <span className="ml-auto text-xs font-medium text-stone-400">
-          {loading ? "cargando…" : `${places.length} cerca de ti`}
+          {loading ? `${items.length} cerca de ti · buscando más…` : `${items.length} cerca de ti`}
         </span>
       </div>
-      {!loading && near.length > 0 && (
+      {/* Los lugares del catálogo se muestran DESDE YA (1-dic-2026, reporte
+          de la usuaria): mientras Overpass responde la sección ya tiene
+          contenido — los resultados en vivo se suman al terminar. */}
+      {near.length > 0 && (
         <ul className="mt-2.5 space-y-1.5">
-          {near.map((n) => (
-            <li key={n.id}>
+          {near.map((item) => (
+            <li key={item.n.id}>
               <button
                 type="button"
-                onClick={() => onOpen(n)}
+                onClick={() => onOpenItem(item)}
                 className="flex min-h-[40px] w-full items-center justify-between gap-2 rounded-xl px-2 py-1.5 text-left transition hover:bg-emerald-50"
               >
-                <span className="line-clamp-1 text-sm font-medium text-stone-700">{n.name}</span>
+                <span className="line-clamp-1 text-sm font-medium text-stone-700">{item.n.name}</span>
                 <span className="shrink-0 text-xs font-semibold text-emerald-700">
-                  {formatDistance(n.distanceKm)}
+                  {formatDistance(item.n.distanceKm)}
                 </span>
               </button>
             </li>

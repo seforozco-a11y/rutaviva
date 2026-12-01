@@ -132,7 +132,13 @@ export function RutavivaApp() {
     queryKey: ["svc-scan", origin?.lat ?? null, origin?.lng ?? null],
     queryFn: () => fetchServiceScan(origin as Coordinates),
     enabled: origin !== null && view === "map",
-    retry: 1,
+    // retry: 0 (1-dic-2026, reporte de la usuaria): el cliente YA hace su
+    // propio respaldo (3 espejos × 12 s + /api/nearby) dentro de
+    // fetchServiceScan; reintentar TODO el ciclo en TanStack duplicaba la
+    // espera en redes lentas («Buscando farmacias cerca…» casi un minuto).
+    // Con el error temprano la franja pasa a la nota suave y los lugares del
+    // catálogo del servicio siguen visibles.
+    retry: 0,
     staleTime: 5 * 60 * 1000,
   });
 

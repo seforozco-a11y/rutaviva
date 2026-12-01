@@ -247,10 +247,23 @@ export function MapView({
   const serviceOverlay: ServiceOverlay = serviceVisual
     ? { id: serviceVisual.id, label: serviceVisual.label, color: serviceVisual.color }
     : null;
-  // Resultados del servicio activo: ya vienen ordenados por cercanía desde
-  // el escaneo combinado; la franja muestra los 10 más próximos.
-  const stripServices = serviceVisual
-    ? (serviceByType?.[serviceVisual.id] ?? []).slice(0, 10)
+  // FRANJA FUSIONADA del servicio activo (1-dic-2026, reporte de la usuaria
+  // desde la APK: al tocar «Farmacias» desaparecía SU farmacia publicada y,
+  // si OpenStreetMap tardaba o fallaba en su red, la franja quedaba en
+  // «Buscando…» sin nada): se fusionan los lugares del catálogo de la misma
+  // categoría (p.category === service.id — los servicios sugeridos se
+  // publican así) con los resultados en vivo de OpenStreetMap, TODO
+  // ordenado por cercanía. El catálogo ya está en memoria → contenido
+  // instantáneo aunque Overpass tarde o falle.
+  const stripItems = serviceVisual
+    ? [
+        ...places
+          .filter((p) => p.category === serviceVisual.id)
+          .map((p) => ({ kind: "catalog" as const, p, km: p.distanceKm ?? 1e9 })),
+        ...(serviceByType?.[serviceVisual.id] ?? [])
+          .slice(0, 10)
+          .map((n) => ({ kind: "osm" as const, n, km: n.distanceKm })),
+      ].sort((a, b) => a.km - b.km)
     : [];
 
   // Chips por categoría en orden dinámico: primero las categorías con más
@@ -412,20 +425,32 @@ export function MapView({
         >
           {serviceVisual ? (
             <>
-              {stripServices.map((n) => {
-                return (
+              {/* FRANJA FUSIONADA (1-dic-2026, reporte de la usuaria): los
+                  lugares del catálogo de la MISMA categoría del servicio
+                  (su «Farmacia del …») + los resultados en vivo de OSM,
+                  todo junto y ordenado por cercanía. Así el chip nunca se
+                  ve vacío mientras Overpass responde: lo publicado por el
+                  equipo aparece AL INSTANTE, con red buena o mala. */}
+              {stripItems.map((item) =>
+                item.kind === "catalog" ? (
+                  <SingularStripCard
+                    key={`cat-${item.p.id}`}
+                    p={item.p}
+                    onSelect={onSelect}
+                  />
+                ) : (
                   <button
-                    key={n.id}
+                    key={`osm-${item.n.id}`}
                     type="button"
                     onClick={() => {
                       if (swipeJustOpened()) return;
-                      openCommon(n, serviceVisual, onSelect);
+                      openCommon(item.n, serviceVisual, onSelect);
                     }}
-                    {...swipeUpHandlers(() => openCommon(n, serviceVisual, onSelect))}
+                    {...swipeUpHandlers(() => openCommon(item.n, serviceVisual, onSelect))}
                     className="w-60 shrink-0 rounded-2xl border border-emerald-900/10 bg-white/97 p-3 text-left shadow-lg backdrop-blur transition hover:-translate-y-0.5 hover:shadow-xl"
                   >
                     <div className="flex items-start justify-between gap-2">
-                      <p className="line-clamp-1 text-sm font-bold text-stone-800">{n.name}</p>
+                      <p className="line-clamp-1 text-sm font-bold text-stone-800">{item.n.name}</p>
                       <span
                         className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full"
                         style={{ background: `${serviceVisual.color}1a`, color: serviceVisual.color }}
@@ -445,20 +470,27 @@ export function MapView({
                       </Badge>
                       {origin && (
                         <span className="text-xs font-semibold text-emerald-700">
-                          a {formatDistance(n.distanceKm)}
+                          a {formatDistance(item.n.distanceKm)}
                         </span>
                       )}
                     </div>
                   </button>
-                );
-              })}
-              {serviceLoading && stripServices.length === 0 && (
+                )
+              )}
+              {/* Cargando: SOLO si la franja fusionada quedó vacía — con
+                  lugares del catálogo ya se ve contenido mientras Overpass
+                  responde (antes la tarjeta «Buscando…» tapaba una espera
+                  de hasta ~40 s en redes lentas). */}
+              {serviceLoading && stripItems.length === 0 && (
                 <div className="flex w-60 shrink-0 items-center gap-2 rounded-2xl bg-white/95 p-4 text-sm font-medium text-stone-600 shadow-lg">
                   <Loader2 className="h-4 w-4 shrink-0 animate-spin text-emerald-700" aria-hidden />
                   Buscando {serviceVisual.label.toLowerCase()} cerca…
                 </div>
               )}
-              {serviceError && (
+              {/* Error de Overpass: aviso COMPLETO solo si no hay nada que
+                  mostrar; con lugares del catálogo en pantalla basta una
+                  nota suave (el usuario ya ve resultados útiles). */}
+              {serviceError && stripItems.length === 0 && (
                 <div
                   role="alert"
                   className="w-full rounded-2xl border border-amber-300 bg-amber-50/95 p-4 shadow-lg"
@@ -472,9 +504,22 @@ export function MapView({
                   </button>
                 </div>
               )}
-              {!serviceLoading && !serviceError && stripServices.length === 0 && origin && (
+              {serviceError && stripItems.length > 0 && (
+                <div className="flex w-full items-center gap-2 rounded-2xl border border-amber-200 bg-amber-50/95 px-3 py-2 shadow-lg">
+                  <p className="min-w-0 flex-1 text-xs font-semibold text-amber-900">
+                    No pudimos consultar OpenStreetMap ahora; se muestran los lugares publicados en RutaViva.
+                  </p>
+                  <button
+                    onClick={onRetryServices}
+                    className="min-h-11 shrink-0 rounded-full bg-amber-900 px-3 py-1 text-xs font-bold text-white transition-colors hover:bg-amber-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-900 md:min-h-9"
+                  >
+                    Reintentar
+                  </button>
+                </div>
+              )}
+              {!serviceLoading && !serviceError && stripItems.length === 0 && origin && (
                 <div className="w-full rounded-2xl bg-white/95 p-4 text-center text-sm text-stone-500 shadow-lg">
-                  No encontramos «{serviceVisual.label}» en un radio de ~1.5 km. Acércate en el mapa o prueba otro filtro.
+                  No encontramos «{serviceVisual.label}» en un radio de ~1.5 km ni lugares de esta categoría publicados aún. Acércate en el mapa o prueba otro filtro.
                 </div>
               )}
               {!origin && (
@@ -485,50 +530,9 @@ export function MapView({
             </>
           ) : (
             <>
-              {stripSingulars.map((p) => {
-            const cat = categoryVisual(p.category);
-            return (
-            <button
-              key={p.id}
-              type="button"
-              onClick={() => {
-                if (swipeJustOpened()) return;
-                openSingular(p, onSelect);
-              }}
-              {...swipeUpHandlers(() => openSingular(p, onSelect))}
-              className="w-60 shrink-0 rounded-2xl border border-emerald-900/10 bg-white/97 p-3 text-left shadow-lg backdrop-blur transition hover:-translate-y-0.5 hover:shadow-xl"
-            >
-              <div className="flex items-start justify-between gap-2">
-                <p className="line-clamp-1 text-sm font-bold text-stone-800">{p.name}</p>
-                <span
-                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full"
-                  style={{ background: cat.bg, color: cat.fg }}
-                  role="img"
-                  aria-label={`Categoría: ${p.categoryLabel}`}
-                >
-                  <CategoryIcon category={p.category} className="h-4 w-4" />
-                </span>
-              </div>
-              <p className="mt-1 line-clamp-2 text-xs leading-snug text-stone-500">
-                {p.description}
-              </p>
-              <div className="mt-2 flex items-center gap-2">
-                <Badge
-                  className="gap-1 border-0 hover:opacity-90"
-                  style={{ background: cat.bg, color: cat.fg }}
-                >
-                  <CategoryIcon category={p.category} className="h-3 w-3" />
-                  {p.categoryLabel}
-                </Badge>
-                {p.distanceKm != null && (
-                  <span className="text-xs font-semibold text-emerald-700">
-                    a {formatDistance(p.distanceKm)}
-                  </span>
-                )}
-              </div>
-            </button>
-            );
-          })}
+              {stripSingulars.map((p) => (
+                <SingularStripCard key={p.id} p={p} onSelect={onSelect} />
+              ))}
           {stripSingulars.length === 0 && !origin && (
             <div className="w-full rounded-2xl bg-white/95 p-4 text-center text-sm text-stone-500 shadow-lg">
               Esperando tu ubicación…
@@ -549,6 +553,63 @@ export function MapView({
         <ScrollHint target={stripRef} />
       </div>
     </div>
+  );
+}
+
+/**
+ * Tarjeta de lugar singular para la franja inferior (1-dic-2026): extraída
+ * del render para reutilizarla TAMBIÉN en la franja de un servicio activo —
+ * los lugares del catálogo de la misma categoría del servicio se fusionan
+ * con los resultados de OpenStreetMap ordenados por cercanía (reporte de la
+ * usuaria: su «Farmacia del …» desaparecía al tocar el chip «Farmacias»).
+ */
+function SingularStripCard({
+  p,
+  onSelect,
+}: {
+  p: SingularPlaceDTO;
+  onSelect: (d: PlaceDetail) => void;
+}) {
+  const cat = categoryVisual(p.category);
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        if (swipeJustOpened()) return;
+        openSingular(p, onSelect);
+      }}
+      {...swipeUpHandlers(() => openSingular(p, onSelect))}
+      className="w-60 shrink-0 rounded-2xl border border-emerald-900/10 bg-white/97 p-3 text-left shadow-lg backdrop-blur transition hover:-translate-y-0.5 hover:shadow-xl"
+    >
+      <div className="flex items-start justify-between gap-2">
+        <p className="line-clamp-1 text-sm font-bold text-stone-800">{p.name}</p>
+        <span
+          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full"
+          style={{ background: cat.bg, color: cat.fg }}
+          role="img"
+          aria-label={`Categoría: ${p.categoryLabel}`}
+        >
+          <CategoryIcon category={p.category} className="h-4 w-4" />
+        </span>
+      </div>
+      <p className="mt-1 line-clamp-2 text-xs leading-snug text-stone-500">
+        {p.description}
+      </p>
+      <div className="mt-2 flex items-center gap-2">
+        <Badge
+          className="gap-1 border-0 hover:opacity-90"
+          style={{ background: cat.bg, color: cat.fg }}
+        >
+          <CategoryIcon category={p.category} className="h-3 w-3" />
+          {p.categoryLabel}
+        </Badge>
+        {p.distanceKm != null && (
+          <span className="text-xs font-semibold text-emerald-700">
+            a {formatDistance(p.distanceKm)}
+          </span>
+        )}
+      </div>
+    </button>
   );
 }
 
