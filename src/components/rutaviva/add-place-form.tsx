@@ -9,9 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
   SelectContent,
-  SelectGroup,
   SelectItem,
-  SelectLabel,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
@@ -248,26 +246,16 @@ export function AddPlaceForm({ origin, onSuggested, onDone }: AddPlaceFormProps)
             <SelectValue placeholder="Elige una categoría" />
           </SelectTrigger>
           <SelectContent className="max-h-80">
-            {/* Dos grupos (30-nov-2026, petición de la usuaria): además de las
-                categorías de la guía, los servicios esenciales — Farmacia,
-                Gasolinera, Tienda, Bar y Hospital — se pueden sugerir para
-                que el equipo los publique con fotos y descripción propia. */}
-            <SelectGroup>
-              <SelectLabel>Lugares de la guía</SelectLabel>
-              {SINGULAR_CATEGORIES.map((c) => (
-                <SelectItem key={c.id} value={c.id}>
-                  {c.label}
-                </SelectItem>
-              ))}
-            </SelectGroup>
-            <SelectGroup>
-              <SelectLabel>Servicios esenciales</SelectLabel>
-              {SERVICE_PLACE_CATEGORIES.map((c) => (
-                <SelectItem key={c.id} value={c.id}>
-                  {c.label}
-                </SelectItem>
-              ))}
-            </SelectGroup>
+            {/* Lista PLAN (1-dic-2026, petición de la usuaria: sin la
+                separación «Servicios esenciales» — todas las categorías
+                con la misma estructura, guía y servicios como iguales):
+                Farmacia, Gasolinera, Tienda, Bar, Hospital y Hotel se
+                sugieren igual que Playa o Museo. */}
+            {[...SINGULAR_CATEGORIES, ...SERVICE_PLACE_CATEGORIES].map((c) => (
+              <SelectItem key={c.id} value={c.id}>
+                {c.label}
+              </SelectItem>
+            ))}
           </SelectContent>
         </Select>
       </div>

@@ -79,6 +79,10 @@ export const SERVICE_PLACE_CATEGORIES = [
   { id: "tiendas", label: "Tienda" },
   { id: "bares", label: "Bar" },
   { id: "hospital", label: "Hospital" },
+  // Hotel (1-dic-2026, petición de la usuaria). El listado es EXTENSIBLE:
+  // para anexar otra categoría basta una línea aquí + su visual en
+  // service-visual.ts (moderación, admin y ficha se actualizan solos).
+  { id: "hotel", label: "Hotel" },
 ] as const;
 
 /** ¿El id es una categoría válida para un lugar singular (guía o servicio)? */
@@ -145,6 +149,11 @@ export const COMMON_TYPES = [
   { id: "supermarket", label: "Súper", color: "#0d9488", osm: ['["shop"="supermarket"]'] },
   { id: "atm", label: "Cajeros", color: "#7c3aed", osm: ['["amenity"="atm"]', '["amenity"="bank"]'] },
   { id: "hospital", label: "Hospitales", color: "#dc2626", osm: ['["amenity"="hospital"]'] },
+  // Hoteles (1-dic-2026, petición de la usuaria: «incluyes el lugar de
+  // 'Hotel'… tal vez vaya anexando otros que se me presenten en el futuro»):
+  // hospedaje del viajero, tourism=hotel en OpenStreetMap. Añadir un tipo
+  // nuevo en el futuro = UNA línea aquí + su visual en service-visual.ts.
+  { id: "hotel", label: "Hoteles", color: "#92400e", osm: ['["tourism"="hotel"]'] },
   { id: "restaurant", label: "Comida", color: "#ea580c", osm: ['["amenity"="restaurant"]', '["amenity"="fast_food"]', '["amenity"="cafe"]'] },
 ] as const;
 
@@ -190,7 +199,7 @@ export function commonTypeForTags(
  *
  * Color/label se derivan de COMMON_TYPES (fuente única de verdad).
  */
-const MAP_SERVICE_IDS = ["pharmacy", "fuel", "tiendas", "bares", "hospital"] as const;
+const MAP_SERVICE_IDS = ["pharmacy", "fuel", "tiendas", "bares", "hospital", "hotel"] as const;
 export type MapServiceId = (typeof MAP_SERVICE_IDS)[number];
 
 export const MAP_SERVICES = MAP_SERVICE_IDS.map((id) => {

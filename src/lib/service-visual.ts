@@ -1,7 +1,7 @@
 /**
  * Visuales de los SERVICIOS ESENCIALES del mapa (farmacias, gasolineras,
- * tiendas, bares y hospitales): icono SVG (trazos de lucide, ISC License —
- * lucide.dev) + colores propios de cada servicio.
+ * tiendas, bares, hospitales y hoteles): icono SVG (trazos de lucide,
+ * ISC License — lucide.dev) + colores propios de cada servicio.
  *
  * Fuente única de verdad: el mismo markup SVG alimenta
  *  - los pines DivIcon de Leaflet (map-canvas.tsx, vía serviceSvg) — desde el
@@ -42,6 +42,9 @@ const SERVICE_SVG = {
   // Hospital (lucide): edificio con cruz — salud de emergencia para el viajero.
   hospital:
     '<path d="M12 6v4"/><path d="M14 14h-4"/><path d="M14 18h-4"/><path d="M14 8h-4"/><path d="M18 12h2a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2h2"/><path d="M18 22V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v18"/>',
+  // BedDouble (lucide): cama doble — hospedaje del viajero (hotel, 1-dic-2026).
+  hotel:
+    '<path d="M2 20v-8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v8"/><path d="M4 10V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4"/><path d="M12 4v6"/><path d="M2 18h20"/>',
   // Respaldo para un id desconocido (datos viejos): pin de lugar genérico.
   fallback:
     '<path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/>',
@@ -55,6 +58,7 @@ export const SERVICE_VISUALS = {
   tiendas: { fg: "#0d9488", bg: "#ccfbf1", svg: SERVICE_SVG.tiendas },
   bares: { fg: "#7c3aed", bg: "#ede9fe", svg: SERVICE_SVG.bares },
   hospital: { fg: "#dc2626", bg: "#fee2e2", svg: SERVICE_SVG.hospital },
+  hotel: { fg: "#92400e", bg: "#fef3c7", svg: SERVICE_SVG.hotel },
 } as const satisfies Record<string, ServiceVisual>;
 
 /** Visual de un servicio; cae a un pin genérico si el id no existe. */

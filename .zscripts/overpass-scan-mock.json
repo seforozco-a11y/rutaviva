@@ -13,5 +13,7 @@
  {"type":"node","id":22,"lat":19.0544,"lon":-104.3160,"tags":{"amenity":"pub","name":"Cantabar"}},
  {"type":"node","id":23,"lat":19.0645,"lon":-104.3160,"tags":{"amenity":"bar","name":"Bar Lejano"}},
  {"type":"node","id":31,"lat":19.0585,"lon":-104.3130,"tags":{"amenity":"fuel","name":"Pemex Centro"}},
- {"type":"node","id":41,"lat":19.0662,"lon":-104.3149,"tags":{"amenity":"hospital","name":"Hospital Naval"}}
+ {"type":"node","id":41,"lat":19.0662,"lon":-104.3149,"tags":{"amenity":"hospital","name":"Hospital Naval"}},
+ {"type":"node","id":51,"lat":19.0525,"lon":-104.3150,"tags":{"tourism":"hotel","name":"Hotel Marino"}},
+ {"type":"node","id":52,"lat":19.0590,"lon":-104.3135,"tags":{"tourism":"hotel","name":"Hotel del Puerto"}}
 ]}

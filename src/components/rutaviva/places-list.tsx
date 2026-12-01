@@ -12,6 +12,7 @@ import { CategoryIcon } from "./category-icon";
 import { PrivacyNotice } from "./privacy-notice";
 import {
   COMMON_TYPES,
+  SERVICE_PLACE_CATEGORIES,
   SINGULAR_CATEGORIES,
   commonTypeById,
   formatDistance,
@@ -142,6 +143,19 @@ export function PlacesList({
               label="Todas"
             />
             {SINGULAR_CATEGORIES.map((c) => (
+              <Chip
+                key={c.id}
+                active={category === c.id}
+                onClick={() => setCategory(c.id)}
+                label={c.label}
+              />
+            ))}
+            {/* Servicios sugeribles (1-dic-2026, petición de la usuaria:
+                «falto que incluyeras los lugares en esta ventana») — los
+                lugares publicados como Farmacia/Gasolinera/Tienda/Bar/
+                Hospital/Hotel se filtran IGUAL que los de la guía: mismos
+                chips, misma estructura. */}
+            {SERVICE_PLACE_CATEGORIES.map((c) => (
               <Chip
                 key={c.id}
                 active={category === c.id}
