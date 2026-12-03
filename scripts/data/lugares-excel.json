@@ -1,0 +1,667 @@
+[
+  {
+    "name": "Acceso al Malecon de Tepalcates",
+    "description": "restaurant",
+    "lat": 19.0092935,
+    "lng": -104.245636,
+    "address": "Acceso al Malecon de Tepalcates"
+  },
+  {
+    "name": "Agave",
+    "description": "restaurant",
+    "lat": 19.1033023,
+    "lng": -104.3410752,
+    "address": "Privada Calzada Central"
+  },
+  {
+    "name": "Altamar Marina",
+    "description": "restaurant",
+    "lat": 19.0987577,
+    "lng": -104.3464236,
+    "address": "Camino del Rey Colimán"
+  },
+  {
+    "name": "Antojitos La Patrona",
+    "description": "comida",
+    "lat": 19.1247786,
+    "lng": -104.3394392,
+    "address": "Avenida Manzanillo"
+  },
+  {
+    "name": "Antojitos Mexicanos Colima",
+    "description": "comida",
+    "lat": 19.0535788,
+    "lng": -104.3172919,
+    "address": "Calle Balbino Dávalos"
+  },
+  {
+    "name": "Benedetti's Pizza",
+    "description": "pizzas",
+    "lat": 19.1057884,
+    "lng": -104.3350438,
+    "address": "Boulevard Licenciado Miguel de la Madrid Hurtado"
+  },
+  {
+    "name": "Benedetti's Pizza",
+    "description": "pizzas",
+    "lat": 19.1163315,
+    "lng": -104.3284933,
+    "address": "Avenida Elías Zamora Verduzco"
+  },
+  {
+    "name": "Benedettis",
+    "description": "restaurant",
+    "lat": 19.1037424,
+    "lng": -104.3261463,
+    "address": "Calle Aniceto Madrueño"
+  },
+  {
+    "name": "Bennedetis pizza",
+    "description": "pizzas",
+    "lat": 19.1272051,
+    "lng": -104.343449,
+    "address": "Calle Nance"
+  },
+  {
+    "name": "Boca del Mar",
+    "description": "restaurant",
+    "lat": 19.0784585,
+    "lng": -104.3048547,
+    "address": "Avenida General Lázaro Cárdenas"
+  },
+  {
+    "name": "Boulevard Licenciado Miguel de la Madrid Hurtado",
+    "description": "restaurant",
+    "lat": 19.1188881,
+    "lng": -104.3657534,
+    "address": "Boulevard Licenciado Miguel de la Madrid Hurtado"
+  },
+  {
+    "name": "Burger Queen Aloha",
+    "description": "restaurant",
+    "lat": 19.1288665,
+    "lng": -104.3418966,
+    "address": "Avenida las Rosas"
+  },
+  {
+    "name": "Calle Alberto Larios G.",
+    "description": "restaurant",
+    "lat": 19.1229305,
+    "lng": -104.3777855,
+    "address": "Calle Alberto Larios G."
+  },
+  {
+    "name": "Camino del Rey Colimán",
+    "description": "restaurant",
+    "lat": 19.0989406,
+    "lng": -104.3466123,
+    "address": "Camino del Rey Colimán"
+  },
+  {
+    "name": "Cenaduría Salahua",
+    "description": "comida",
+    "lat": 19.1110834,
+    "lng": -104.3377661,
+    "address": "Calle Lázaro Cárdenas"
+  },
+  {
+    "name": "Cerveceria Chapultepec",
+    "description": "restaurant",
+    "lat": 19.0861599,
+    "lng": -104.3102523,
+    "address": "Boulevard Licenciado Miguel de la Madrid Hurtado"
+  },
+  {
+    "name": "Chantilly",
+    "description": "restaurant",
+    "lat": 19.0980851,
+    "lng": -104.3228881,
+    "address": "Boulevard Licenciado Miguel de la Madrid Hurtado"
+  },
+  {
+    "name": "Chile Maols Bad Boys Fishing& Sports Club",
+    "description": "restaurant",
+    "lat": 19.0991436,
+    "lng": -104.3468085,
+    "address": "Camino del Rey Colimán"
+  },
+  {
+    "name": "Cochinita Taquería Don Pepe",
+    "description": "tacos",
+    "lat": 19.1074634,
+    "lng": -104.3129549,
+    "address": "Avenida Elías Zamora Verduzco"
+  },
+  {
+    "name": "D'gusta Pizza",
+    "description": "pizzas",
+    "lat": 19.1030535,
+    "lng": -104.3253546,
+    "address": "Calle Paseo de las Gaviotas"
+  },
+  {
+    "name": "El Bigotes 1",
+    "description": "restaurant",
+    "lat": 19.0921736,
+    "lng": -104.316118,
+    "address": "Boulevard Licenciado Miguel de la Madrid Hurtado"
+  },
+  {
+    "name": "El caballito",
+    "description": "restaurant",
+    "lat": 19.1009627,
+    "lng": -104.3254769,
+    "address": "Boulevard Licenciado Miguel de la Madrid Hurtado"
+  },
+  {
+    "name": "El Capi",
+    "description": "restaurant",
+    "lat": 19.0933412,
+    "lng": -104.3175276,
+    "address": "Boulevard Licenciado Miguel de la Madrid Hurtado"
+  },
+  {
+    "name": "El Corral",
+    "description": "restaurant",
+    "lat": 19.1184994,
+    "lng": -104.3224863,
+    "address": "Calle de los Escritores"
+  },
+  {
+    "name": "El Granjero",
+    "description": "restaurant",
+    "lat": 19.1235265,
+    "lng": -104.3397142,
+    "address": "Avenida Manzanillo"
+  },
+  {
+    "name": "El Herradero",
+    "description": "restaurant",
+    "lat": 19.0952566,
+    "lng": -104.3197416,
+    "address": "Boulevard Licenciado Miguel de la Madrid Hurtado"
+  },
+  {
+    "name": "El Pastorcito Mixe",
+    "description": "restaurant",
+    "lat": 19.1054707,
+    "lng": -104.3337868,
+    "address": "Boulevard Licenciado Miguel de la Madrid Hurtado"
+  },
+  {
+    "name": "El Polvorete",
+    "description": "restaurant",
+    "lat": 19.1014842,
+    "lng": -104.3064261,
+    "address": "Avenida Elías Zamora Verduzco"
+  },
+  {
+    "name": "El Vaquero",
+    "description": "restaurant",
+    "lat": 19.1039169,
+    "lng": -104.3323128,
+    "address": "Boulevard Licenciado Miguel de la Madrid Hurtado"
+  },
+  {
+    "name": "El Vergel",
+    "description": "restaurant",
+    "lat": 19.1036858,
+    "lng": -104.3317494,
+    "address": "Boulevard Licenciado Miguel de la Madrid Hurtado"
+  },
+  {
+    "name": "Eureka",
+    "description": "restaurant",
+    "lat": 19.1069734,
+    "lng": -104.399111,
+    "address": "Calle Calamar"
+  },
+  {
+    "name": "Fonda Doña Chelo",
+    "description": "comida",
+    "lat": 19.0510904,
+    "lng": -104.3177725,
+    "address": "Calle Cuauhtémoc"
+  },
+  {
+    "name": "Gallo Cervecero",
+    "description": "restaurant",
+    "lat": 19.0927625,
+    "lng": -104.3167864,
+    "address": "Boulevard Licenciado Miguel de la Madrid Hurtado"
+  },
+  {
+    "name": "Guacamayas",
+    "description": "restaurant",
+    "lat": 19.1224814,
+    "lng": -104.3775765,
+    "address": "Boulevard Costero Miguel de la Madrid"
+  },
+  {
+    "name": "HAMBURGUESAS IKAMAN",
+    "description": "restaurant",
+    "lat": 19.1216484,
+    "lng": -104.3220334,
+    "address": "Avenida Pajaritas #534"
+  },
+  {
+    "name": "Hao Wei Lai",
+    "description": "restaurant",
+    "lat": 19.0923314,
+    "lng": -104.3006418,
+    "address": "Avenida Elías Zamora Verduzco"
+  },
+  {
+    "name": "Inazuma Sushi Manzanillo",
+    "description": "restaurant",
+    "lat": 19.0775334,
+    "lng": -104.3046332,
+    "address": "Avenida General Lázaro Cárdenas #1504 B"
+  },
+  {
+    "name": "Jalapeños",
+    "description": "restaurant",
+    "lat": 19.101331,
+    "lng": -104.3265838,
+    "address": "Boulevard Licenciado Miguel de la Madrid Hurtado"
+  },
+  {
+    "name": "Kimchi",
+    "description": "restaurant",
+    "lat": 19.1104291,
+    "lng": -104.3349408,
+    "address": "Calle Emiliano Zapata #22"
+  },
+  {
+    "name": "La Cabaña de Gaus",
+    "description": "restaurant",
+    "lat": 19.111295,
+    "lng": -104.3368994,
+    "address": "Calle General Lázaro Cárdenas #149"
+  },
+  {
+    "name": "La Carnita Asada",
+    "description": "restaurant",
+    "lat": 19.1274759,
+    "lng": -104.3392646,
+    "address": "Avenida Manzanillo"
+  },
+  {
+    "name": "La Carnita Asada",
+    "description": "restaurant",
+    "lat": 19.0992001,
+    "lng": -104.3048127,
+    "address": "Avenida Elías Zamora Verduzco"
+  },
+  {
+    "name": "La Coloma Tacos &Carnes",
+    "description": "tacos",
+    "lat": 19.0980398,
+    "lng": -104.3220921,
+    "address": "Calle Océano Índico"
+  },
+  {
+    "name": "LA GRANJA DE CHALO",
+    "description": "restaurant",
+    "lat": 19.1195034,
+    "lng": -104.3555945,
+    "address": "Boulevard Licenciado Miguel de la Madrid Hurtado #164"
+  },
+  {
+    "name": "La Huerta",
+    "description": "restaurant",
+    "lat": 19.088669,
+    "lng": -104.3128383,
+    "address": "Boulevard Licenciado Miguel de la Madrid Hurtado"
+  },
+  {
+    "name": "La Santa",
+    "description": "restaurant",
+    "lat": 19.09817,
+    "lng": -104.3459712,
+    "address": "Camino del Rey Colimán"
+  },
+  {
+    "name": "La sonrisa",
+    "description": "restaurant",
+    "lat": 19.0986148,
+    "lng": -104.3228516,
+    "address": "Boulevard Licenciado Miguel de la Madrid Hurtado"
+  },
+  {
+    "name": "La Terraza",
+    "description": "restaurant",
+    "lat": 19.0916894,
+    "lng": -104.3155451,
+    "address": "Boulevard Licenciado Miguel de la Madrid Hurtado"
+  },
+  {
+    "name": "Little Caesars Pizza",
+    "description": "pizzas",
+    "lat": 19.0952078,
+    "lng": -104.3028391,
+    "address": "Avenida Elías Zamora Verduzco"
+  },
+  {
+    "name": "Loncheria El Polvorete",
+    "description": "restaurant",
+    "lat": 19.1266124,
+    "lng": -104.3408754,
+    "address": "Calle Nautilus"
+  },
+  {
+    "name": "LONG HANG",
+    "description": "restaurant",
+    "lat": 19.1057941,
+    "lng": -104.3358206,
+    "address": "Boulevard Licenciado Miguel de la Madrid Hurtado"
+  },
+  {
+    "name": "Los Carrizos",
+    "description": "restaurant",
+    "lat": 19.0983363,
+    "lng": -104.3231464,
+    "address": "Boulevard Licenciado Miguel de la Madrid Hurtado"
+  },
+  {
+    "name": "Malecón Playa Miramar",
+    "description": "restaurant",
+    "lat": 19.1199237,
+    "lng": -104.3798011,
+    "address": "Malecón Playa Miramar"
+  },
+  {
+    "name": "Mangiano",
+    "description": "restaurant",
+    "lat": 19.1195328,
+    "lng": -104.3350946,
+    "address": "Avenida Elías Zamora Verduzco"
+  },
+  {
+    "name": "Mariscos Doña Ceci",
+    "description": "restaurant",
+    "lat": 19.0538982,
+    "lng": -104.3125675,
+    "address": "Paseo del Espiritu Santo"
+  },
+  {
+    "name": "Mariscos Doña Concha",
+    "description": "restaurant",
+    "lat": 19.1029522,
+    "lng": -104.3076866,
+    "address": "Avenida Elías Zamora Verduzco"
+  },
+  {
+    "name": "Mariscos Doña Concha",
+    "description": "restaurant",
+    "lat": 19.0943323,
+    "lng": -104.3186415,
+    "address": "Boulevard Licenciado Miguel de la Madrid Hurtado #2185"
+  },
+  {
+    "name": "Mariscos El Kardumen",
+    "description": "restaurant",
+    "lat": 19.1074291,
+    "lng": -104.313176,
+    "address": "Avenida Elías Zamora Verduzco"
+  },
+  {
+    "name": "Mariscos Tio Sam",
+    "description": "restaurant",
+    "lat": 19.0804974,
+    "lng": -104.2858014,
+    "address": "Carretera Minatitlán-Manzanillo"
+  },
+  {
+    "name": "María Pérez Antojitos Mexicanos",
+    "description": "comida",
+    "lat": 19.1102285,
+    "lng": -104.3353419,
+    "address": "Calle Eusebio Hernández"
+  },
+  {
+    "name": "Menudería Jiménez",
+    "description": "restaurant",
+    "lat": 19.0510634,
+    "lng": -104.3176571,
+    "address": "Calle Francisco I. Madero"
+  },
+  {
+    "name": "Menudería Tere",
+    "description": "restaurant",
+    "lat": 19.0512039,
+    "lng": -104.3176276,
+    "address": "Calle Francisco I. Madero"
+  },
+  {
+    "name": "Monkey's",
+    "description": "restaurant",
+    "lat": 19.1076308,
+    "lng": -104.335602,
+    "address": "Boulevard Licenciado Miguel de la Madrid Hurtado"
+  },
+  {
+    "name": "Monster Burger B.B.Q.",
+    "description": "restaurant",
+    "lat": 19.113347,
+    "lng": -104.3215426,
+    "address": "Avenida Elías Zamora Verduzco"
+  },
+  {
+    "name": "Oasis Ocean Club",
+    "description": "restaurant",
+    "lat": 19.1153104,
+    "lng": -104.3940677,
+    "address": "Calle Tiburón"
+  },
+  {
+    "name": "OM oasis marina",
+    "description": "restaurant",
+    "lat": 19.0984967,
+    "lng": -104.3462323,
+    "address": "Camino del Rey Colimán"
+  },
+  {
+    "name": "Pavin",
+    "description": "restaurant",
+    "lat": 19.1093243,
+    "lng": -104.3358535,
+    "address": "Calle Emiliano Zapata"
+  },
+  {
+    "name": "Perla Negra",
+    "description": "restaurant",
+    "lat": 19.1203771,
+    "lng": -104.3658766,
+    "address": "Privada París"
+  },
+  {
+    "name": "Pizza Hut",
+    "description": "pizzas",
+    "lat": 19.103827,
+    "lng": -104.3327282,
+    "address": "Calle Santo Domingo"
+  },
+  {
+    "name": "Playa Azul",
+    "description": "restaurant",
+    "lat": 19.090149,
+    "lng": -104.3142304,
+    "address": "Acceso a la playa"
+  },
+  {
+    "name": "Pollo Feliz",
+    "description": "restaurant",
+    "lat": 19.1128649,
+    "lng": -104.3203966,
+    "address": "Avenida Elías Zamora Verduzco"
+  },
+  {
+    "name": "Puerto Cafe",
+    "description": "restaurant",
+    "lat": 19.0882299,
+    "lng": -104.3122985,
+    "address": "Boulevard Licenciado Miguel de la Madrid Hurtado"
+  },
+  {
+    "name": "Puerto Grill",
+    "description": "restaurant",
+    "lat": 19.1185425,
+    "lng": -104.3330014,
+    "address": "Avenida Elías Zamora Verduzco"
+  },
+  {
+    "name": "Punta Zuk",
+    "description": "restaurant",
+    "lat": 19.1190187,
+    "lng": -104.3653295,
+    "address": "Boulevard Licenciado Miguel de la Madrid Hurtado"
+  },
+  {
+    "name": "Restaurante El Malecon",
+    "description": "restaurant",
+    "lat": 19.0096417,
+    "lng": -104.244665,
+    "address": "Acceso al Malecon de Tepalcates"
+  },
+  {
+    "name": "restaurante las torres",
+    "description": "restaurant",
+    "lat": 19.0498782,
+    "lng": -104.2758915,
+    "address": "Avenida Inglaterra #50"
+  },
+  {
+    "name": "Rito's Pizzeria",
+    "description": "pizzas",
+    "lat": 19.1111756,
+    "lng": -104.3484006,
+    "address": "Avenida Curso de los Héroes"
+  },
+  {
+    "name": "Roost",
+    "description": "restaurant",
+    "lat": 19.1281442,
+    "lng": -104.3421982,
+    "address": "Avenida Esmeralda"
+  },
+  {
+    "name": "Sabor Veracruzano",
+    "description": "restaurant",
+    "lat": 19.0963281,
+    "lng": -104.3200836,
+    "address": "Boulevard Licenciado Miguel de la Madrid Hurtado"
+  },
+  {
+    "name": "Señor Sushi",
+    "description": "restaurant",
+    "lat": 19.1007262,
+    "lng": -104.3251797,
+    "address": "Boulevard Licenciado Miguel de la Madrid Hurtado"
+  },
+  {
+    "name": "Shoyu",
+    "description": "restaurant",
+    "lat": 19.0920726,
+    "lng": -104.316036,
+    "address": "Boulevard Licenciado Miguel de la Madrid Hurtado"
+  },
+  {
+    "name": "Sinayuca",
+    "description": "restaurant",
+    "lat": 19.0771821,
+    "lng": -104.3045118,
+    "address": "Avenida General Lázaro Cárdenas #1500"
+  },
+  {
+    "name": "Sushi 314",
+    "description": "restaurant",
+    "lat": 19.0923658,
+    "lng": -104.31642,
+    "address": "Boulevard Licenciado Miguel de la Madrid Hurtado"
+  },
+  {
+    "name": "Tacos Chela",
+    "description": "tacos",
+    "lat": 19.110783,
+    "lng": -104.3359337,
+    "address": "Calle Eusebio Hernández"
+  },
+  {
+    "name": "Tacos de Mariscos Moy",
+    "description": "tacos",
+    "lat": 19.1153719,
+    "lng": -104.3274253,
+    "address": "Calle José Rolón Romero"
+  },
+  {
+    "name": "Tacos Don Julio",
+    "description": "tacos",
+    "lat": 19.1019031,
+    "lng": -104.3265522,
+    "address": "Calle Paseo de las Gaviotas"
+  },
+  {
+    "name": "Tacos Doña Lety",
+    "description": "tacos",
+    "lat": 19.1114844,
+    "lng": -104.327172,
+    "address": "Calle Encino"
+  },
+  {
+    "name": "Tacos El Pelón",
+    "description": "tacos",
+    "lat": 19.1064413,
+    "lng": -104.3153421,
+    "address": "Calle D"
+  },
+  {
+    "name": "Tacos Ericka",
+    "description": "tacos",
+    "lat": 19.1190163,
+    "lng": -104.353777,
+    "address": "Boulevard Licenciado Miguel de la Madrid Hurtado #27"
+  },
+  {
+    "name": "Tacos Kenia",
+    "description": "tacos",
+    "lat": 19.114644,
+    "lng": -104.3253736,
+    "address": "Avenida Elías Zamora Verduzco"
+  },
+  {
+    "name": "Tacos y carnes Julio",
+    "description": "tacos",
+    "lat": 19.1018961,
+    "lng": -104.3265921,
+    "address": "Calle Paseo de las Gaviotas"
+  },
+  {
+    "name": "Taiki Sushi",
+    "description": "restaurant",
+    "lat": 19.11136,
+    "lng": -104.3280514,
+    "address": "Calle Anselmo Villaseñor"
+  },
+  {
+    "name": "Tamales Los Chilanguitos",
+    "description": "tamales",
+    "lat": 19.1107016,
+    "lng": -104.337457,
+    "address": "Calle Lázaro Cárdenas"
+  },
+  {
+    "name": "Umi",
+    "description": "restaurant",
+    "lat": 19.1038883,
+    "lng": -104.3218001,
+    "address": "Calle Paseo de las Gaviotas"
+  },
+  {
+    "name": "ZO Sushi y Pizza",
+    "description": "pizzas",
+    "lat": 19.106344,
+    "lng": -104.3287939,
+    "address": "Paseo de las Garzas"
+  }
+]

@@ -86,6 +86,18 @@ else
   npx tsx scripts/seed-if-empty.ts
 fi
 
+# 5b) Importar los lugares del Excel de captura (idempotente, corre en cada
+# build): SOLO inserta las filas que falten en la base (reglas de duplicidad
+# por nombre normalizado <250 m y nombre parecido <50 m), así que la segunda
+# vez no inserta nada. En desarrollo corre contra SQLite; en Vercel contra
+# Neon Postgres (el datasource ya fue reescrito a PostgreSQL arriba).
+echo "importando lugares del Excel..."
+if command -v bun >/dev/null 2>&1; then
+  bun scripts/import-excel-places.ts
+else
+  npx tsx scripts/import-excel-places.ts
+fi
+
 # 6) Build de Next.js (el script "build" también copia static+public a standalone)
 echo "next build..."
 if command -v bun >/dev/null 2>&1; then

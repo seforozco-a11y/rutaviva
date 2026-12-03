@@ -3,6 +3,36 @@
 ---
 Task ID: 1
 Agent: Z.ai Code (main)
+Task: IMPORTACION DEL EXCEL DE LA USUARIA AL CATALOGO (captura como administrador) — 95 lugares de comida, 94 en dev / 83 en produccion (12 ya existian)
+
+Work Log:
+- La usuaria subio `upload/manzanillo_lugares.xlsx` (hoja "Lugares", 95 filas + hoja LEEME) con el mapeo que ELLA definio: "Nombre completo"→Nombre del lugar, "Palabra(s) clave"→Descripción (sin exigir longitud), "Latitud"/"Longitud"→coordenadas, "Direccion"→SOLO el nombre de la calle (primer segmento antes de coma) para "Dirección (opcional)". Resto de encabezados (Foto, Categoria, Telefono, Horario, Sitio web, Google Maps, OSM, licencias) SE IGNORAN a peticion suya. Toda la hoja es comida (amenity/restaurant, amenity/fast_food, building/commercial-tacos) → categoria `gastronomia`.
+- CREADO `scripts/data/lugares-excel.json`: las 95 filas mapeadas (name, description=palabra clave, lat, lng, address=calle), ordenadas alfabeticamente.
+- CREADO `scripts/import-excel-places.ts`: importador IDEMPOTENTE (corre N veces sin duplicar) que inserta como ADMIN (source ADMIN, status APPROVED, city Manzanillo, state Colima) SOLO lo que falte. Reglas de deduplicacion calibradas contra el catalogo real: (A) mismo nombre normalizado Y <250 m → omitir (nodo OSM vs centroide difieren ~100-200 m); (B) nombre parecido (similitud LCS ≥0.60) Y <50 m → omitir ("Tacos Ericka"="Tacos Erika" 11m, "El Bigotes 1"="Mariscos El Bigotes" 4m, "La Huerta"="Mariscos La Huerta" 11m, "Little Caesars Pizza"="Little Caesars" 7m, "Cochinita Taquería Don Pepe"="Taqueria Don Pepe" 5m, "Monster Burger B.B.Q."="Monster Burger" [bares] 17m, "Tacos y carnes Julio"="Tacos Don Julio" 19m — mismo sitio web tacosdonjulio.com, "La Carnita Asada"="Tacos y Carnes Asada" 6m, "D'gusta Pizza"="D` Gusta Pizza" 10m, "Mariscos Doña Concha" fila 2 = 13m, "Pollo Feliz" 5m, "Tacos Don Julio" 16m). EXCEPCIONES a mano (vecinos DISTINTOS que se insertan): "Menudería Tere" junto a "Menudería Jiménez" (16 m, dos puestos en la misma cuadra) y "OM oasis marina" junto a "Altamar Marina" (35 m, dos locales en la marina). Sucursales reales del mismo nombre a >250 m SI se insertan (ej. Benedetti's Pizza x2 en Salagua y El Colomo, Mariscos Doña Concha x2, La Carnita Asada x2).
+- HOOK en `scripts/vercel-build.sh` paso 5b (tras seed-if-empty, antes de next build): el importador corre en CADA deploy contra Neon Postgres (datasource ya reescrito a PostgreSQL en el build) y en dev contra SQLite. Asi NO se necesita la URL de Neon a mano (el sandbox la borra; `/home/z/.neon-db-url` NO existe).
+- EJECUTADO en dev: 13 aprobados → +94 insertados (95 filas - 1 omitida intra-file "Tacos y carnes Julio") → 107 aprobados / 95 gastronomia. Re-corrida: 0 insertados (idempotente). Casos verificados en BD: Menudería Jiménez + Menudería Tere como filas distintas, OM oasis marina presente, Benedetti's Pizza x2, "Tacos y carnes Julio" ausente.
+- API dev con cat real: 107 lugares; en El Colomo la gastronomia mas cercana ahora es la NUEVA Benedetti's Pizza (Avenida Elías Zamora Verduzco) a 23 m; descripciones = palabra clave ("pizzas", "tamales", "comida", "restaurant"), direcciones solo calle.
+- E2E dev 390x844 con mock Overpass: chips "Cerca de mí | GASTRONOMÍA | Tiendas | Farmacias | Bares | Hoteles | Monumento | Plaza histórica | Gasolineras | Playa | ..." (Gastronomia PRIMERA por conteo — la regla de la usuaria reforzada: ahora domina el area); chip Gastronomia activo → franja con importados ("Mariscos Doña Ceci · restaurant · 247 m", "Antojitos... · comida") y pines nuevos en Centro Histórico; 0 errores pagina/consola; lint limpio. Captura .zscripts/e2e-import-gastro.png.
+- EN PRODUCCION el build insertara 83 (95 - 12 que ya existen en Neon por las capturas previas del panel: las 12 listadas arriba + 0 extra verificadas contra la API publica de produccion).
+
+Bugs encontrados y corregidos durante la verificación con Agent Browser:
+- N/A (verificacion limpia).
+
+Notas para la siguiente sesión:
+- El orden de los chips sigue la regla de conteo en el area (chipsByAreaCount); con 94 gastronomias nuevas Gastronomia sera PRIMERA practicamente en toda la ciudad.
+- Si la usuaria quiere eliminar alguna fila importada (ej. nombres raros de OSM como "Calle Alberto Larios G." o "Boulevard Licenciado Miguel de la Madrid Hurtado"), se puede desde el panel admin o desactivando la fila en scripts/data/lugares-excel.json y re-desplegando (el importador no re-inserta filas desactivadas porque compara contra la BD; para borrar las ya insertadas habría que eliminarlas del panel).
+- `db/custom.db` (SQLite de dev, tracked en git) actualizado con los 94 lugares.
+
+Files changed:
+- scripts/data/lugares-excel.json (NUEVO)
+- scripts/import-excel-places.ts (NUEVO)
+- scripts/vercel-build.sh (paso 5b)
+- db/custom.db (dev DB con los lugares)
+- worklog.md, RUTAVIVA-ESTADO.md (este registro)
+
+---
+Task ID: 1
+Agent: Z.ai Code (main)
 Task: Guía turística móvil multiplataforma (RutaViva) — MVP funcional en Next.js + ruta a APK
 
 Work Log:
