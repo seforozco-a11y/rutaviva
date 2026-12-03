@@ -101,39 +101,6 @@ export function categoryLabel(id: string): string {
   );
 }
 
-/**
- * Categorías reordenadas por cercanía a la ubicación del usuario: primero
- * las que tienen MÁS lugares dentro del radio dado (1 km por defecto) —
- * si Gastronomía tiene 15 lugares cerca, Monumento 10 y Parque 2, el
- * orden de los chips queda Gastronomía → Monumento → Parque… — y al final
- * las categorías sin lugares cerca. «Cerca de mí» no participa: siempre
- * es el primer chip fijo del mapa.
- *
- * Desempates: gana la categoría con más lugares en total (que exista aquí,
- * aunque estén lejos del radio); si sigue el empate, se conserva el orden
- * definido arriba (Array.prototype.sort es estable).
- */
-export function categoriesByProximity(
-  places: ReadonlyArray<{ category: string; distanceKm: number | null | undefined }>,
-  radiusKm = 1,
-): (typeof SINGULAR_CATEGORIES)[number][] {
-  const stats = new Map<string, { near: number; total: number }>();
-  for (const p of places) {
-    const s = stats.get(p.category) ?? { near: 0, total: 0 };
-    s.total += 1;
-    if (p.distanceKm != null && p.distanceKm <= radiusKm) s.near += 1;
-    stats.set(p.category, s);
-  }
-  return [...SINGULAR_CATEGORIES].sort((a, b) => {
-    const sa = stats.get(a.id);
-    const sb = stats.get(b.id);
-    const nearA = sa?.near ?? 0;
-    const nearB = sb?.near ?? 0;
-    if (nearA !== nearB) return nearB - nearA;
-    return (sb?.total ?? 0) - (sa?.total ?? 0);
-  });
-}
-
 /** Tipos de lugares "comunes" consultados en vivo a OpenStreetMap. */
 export const COMMON_TYPES = [
   { id: "pharmacy", label: "Farmacias", color: "#e11d48", osm: ['["amenity"="pharmacy"]'] },
@@ -213,32 +180,80 @@ export const MAP_SERVICES = MAP_SERVICE_IDS.map((id) => {
 });
 
 /**
- * Servicios del mapa reordenados por cercanía a la ubicación del usuario —
- * la MISMA estructura de orden que las categorías singulares
- * (categoriesByProximity, 17-nov; petición de la usuaria del 1-dic: «dale la
- * misma estructura del orden que los demás lugares»): primero los servicios
- * con MÁS lugares dentro del radio (1 km por defecto); desempate por total
- * de lugares en el radio del escaneo; empate final → orden base de
- * MAP_SERVICES (Array.prototype.sort es estable). «Cerca de mí» no
- * participa: es el primer chip fijo del mapa.
- *
- * Si aún no hay datos del escaneo (Overpass sin responder), el caller pasa
- * null/undefined y los chips quedan en su orden base.
+ * Chip de la fila de filtros del mapa después de «Cerca de mí»: una
+ * categoría singular de la guía o un servicio esencial de OpenStreetMap.
  */
-export function servicesByProximity(
-  byType: Readonly<Record<string, ReadonlyArray<{ distanceKm: number }>>> | null | undefined,
+export type MapChip =
+  | { kind: "category"; id: SingularCategoryId; label: string }
+  | { kind: "service"; id: MapServiceId; label: string };
+
+/**
+ * FILA DE CHIPS DEL MAPA EN UN SOLO ORDEN POR CONTEO EN EL ÁREA DEL USUARIO
+ * (2-dic-2026, petición de la usuaria: «los botones que estuvieran y
+ * aparecieran junto de "Cerca de mí" fueran los lugares que mayor número de
+ * lugares de esta categoría estuvieran en el área de ubicación del usuario —
+ * ejemplo: si hay 6 lugares de Gastronomía, 5 Farmacia, 3 Playa, 2 Parque y
+ * 1 Monumento, el orden sería Gastronomía → Farmacia → Playa → Parque →
+ * Monumento»).
+ *
+ * Categorías singulares y servicios esenciales COMPITEN en la MISMA fila,
+ * mezclados por conteo: los servicios ya NO forman un bloque fijo al inicio
+ * (con el orden anterior los chips de servicio salían primeros —orden base
+ * o del escaneo— y los lugares recién publicados por la usuaria ponían su
+ * categoría al frente sin que el conteo lo justificara).
+ *
+ * El conteo por chip: lugares del catálogo a ≤ radiusKm (1 km, la regla que
+ * ella aprobó el 17-nov) + resultados en vivo del escaneo combinado de OSM
+ * para los servicios; desempate por el TOTAL de lugares de ese tipo
+ * (catálogo + escaneo, aunque estén lejos del radio). Si Overpass no
+ * responde, el conteo del catálogo sostiene el orden — y los servicios con
+ * lugares publicados (p.category === service.id) no se van al final por un
+ * fallo de red. Empate final: se conserva el orden base (categorías en su
+ * orden definido arriba, luego servicios; Array.prototype.sort es estable).
+ *
+ * «Cerca de mí» no participa: siempre es el primer chip fijo del mapa.
+ */
+export function chipsByAreaCount(
+  places: ReadonlyArray<{ category: string; distanceKm: number | null | undefined }>,
+  serviceByType: Readonly<Record<string, ReadonlyArray<{ distanceKm: number }>>> | null | undefined,
   radiusKm = 1,
-): MapServiceId[] {
-  return [...MAP_SERVICES]
-    .sort((a, b) => {
-      const ra = byType?.[a.id];
-      const rb = byType?.[b.id];
-      const nearA = ra ? ra.reduce((n, p) => (p.distanceKm <= radiusKm ? n + 1 : n), 0) : 0;
-      const nearB = rb ? rb.reduce((n, p) => (p.distanceKm <= radiusKm ? n + 1 : n), 0) : 0;
-      if (nearA !== nearB) return nearB - nearA;
-      return (rb?.length ?? 0) - (ra?.length ?? 0);
-    })
-    .map((s) => s.id);
+): MapChip[] {
+  const stats = new Map<string, { near: number; total: number }>();
+  const bump = (id: string, near: boolean) => {
+    const s = stats.get(id) ?? { near: 0, total: 0 };
+    s.total += 1;
+    if (near) s.near += 1;
+    stats.set(id, s);
+  };
+  // Lugares publicados (categorías singulares Y categorías de servicio —
+  // un lugar publicado como "pharmacy" cuenta para el chip «Farmacias»,
+  // misma fuente que muestra su franja fusionada).
+  for (const p of places) {
+    bump(p.category, p.distanceKm != null && p.distanceKm <= radiusKm);
+  }
+  // Resultados en vivo de OpenStreetMap por tipo de servicio.
+  for (const [type, list] of Object.entries(serviceByType ?? {})) {
+    for (const n of list ?? []) bump(type, n.distanceKm <= radiusKm);
+  }
+  return [
+    ...SINGULAR_CATEGORIES.map((c) => ({
+      kind: "category" as const,
+      id: c.id,
+      label: c.label,
+    })),
+    ...MAP_SERVICES.map((s) => ({
+      kind: "service" as const,
+      id: s.id,
+      label: s.label,
+    })),
+  ].sort((a, b) => {
+    const sa = stats.get(a.id);
+    const sb = stats.get(b.id);
+    const nearA = sa?.near ?? 0;
+    const nearB = sb?.near ?? 0;
+    if (nearA !== nearB) return nearB - nearA;
+    return (sb?.total ?? 0) - (sa?.total ?? 0);
+  });
 }
 
 export function mapServiceById(id: string) {

@@ -17,10 +17,8 @@ import { Badge } from "@/components/ui/badge";
 import {
   MAP_SERVICES,
   SINGULAR_CATEGORIES,
-  categoriesByProximity,
+  chipsByAreaCount,
   formatDistance,
-  mapServiceById,
-  servicesByProximity,
   type MapServiceId,
   type SingularCategoryId,
 } from "@/lib/geo";
@@ -266,19 +264,17 @@ export function MapView({
       ].sort((a, b) => a.km - b.km)
     : [];
 
-  // Chips por categoría en orden dinámico: primero las categorías con más
-  // lugares dentro de 1 km del origen (si Gastronomía tiene 15 cerca va
-  // antes que Monumento con 10 y Parque con 2); al final las que no tienen
-  // lugares aquí. Sin ubicación (distanceKm null en todo el catálogo) el
-  // orden es el definido en SINGULAR_CATEGORIES. «Cerca de mí» no
-  // participa: es el primer chip fijo.
-  const chipsOrder = categoriesByProximity(places);
-
-  // Chips de SERVICIO también en orden dinámico por cercanía (30-nov-2026,
-  // petición de la usuaria: «la misma estructura del orden que los demás»):
-  // primero el servicio con más lugares a ≤1 km según el escaneo combinado;
-  // sin datos del escaneo aún, quedan en su orden base.
-  const svcChipsOrder = servicesByProximity(serviceByType);
+  // FILA DE CHIPS EN UN SOLO ORDEN POR CONTEO EN EL ÁREA (2-dic-2026,
+  // petición de la usuaria: «los botones junto de 'Cerca de mí' fueran los
+  // lugares que mayor número de lugares de esta categoría estuvieran en el
+  // área de ubicación del usuario — ej.: Gastronomía 6 → Farmacia 5 →
+  // Playa 3 → Parque 2 → Monumento 1»): categorías y servicios COMPITEN
+  // mezclados por conteo — los servicios ya NO van primero como bloque
+  // fijo (antes su categoría saltaba a los primeros botones con solo
+  // publicar lugares). Cuenta catálogo a ≤1 km + resultados en vivo del
+  // escaneo de OSM; sin escaneo, el catálogo sostiene el orden. «Cerca de
+  // mí» no participa: es el primer chip fijo.
+  const chipOrder = chipsByAreaCount(places, serviceByType);
 
   return (
     <div className="absolute inset-0">
@@ -378,34 +374,30 @@ export function MapView({
             label="Cerca de mí"
             icon={<LocateFixed className="h-3.5 w-3.5" />}
           />
-          {/* Servicios esenciales (30-nov + Hospitales 1-dic, peticiones de
-              la usuaria): la portada promete «todo lo esencial — farmacias,
-              gasolineras, tiendas y más», y un turista necesita ubicarlos al
-              instante. ORDENADOS POR CERCANÍA igual que las categorías y con
-              el MISMO icono representativo que después verá en su pin del
-              mapa (service-visual.ts). */}
-          {svcChipsOrder.map((id) => {
-            const s = mapServiceById(id);
-            if (!s) return null;
-            return (
+          {/* UNA SOLA FILA por conteo en el área (2-dic-2026, petición de la
+              usuaria): servicios y categorías mezclados — primero los que
+              tienen MÁS lugares a ≤1 km del usuario, desempate por total.
+              Cada chip conserva su visual: icono de servicio (el mismo que
+              verá en su pin, service-visual.ts) o icono de categoría. */}
+          {chipOrder.map((chip) =>
+            chip.kind === "service" ? (
               <FilterChip
-                key={`svc-${s.id}`}
-                active={serviceFilter === s.id}
-                onClick={() => onServiceFilterChange(serviceFilter === s.id ? null : s.id)}
-                label={s.label}
-                icon={<ServiceIcon id={s.id} className="h-3.5 w-3.5" />}
+                key={`svc-${chip.id}`}
+                active={serviceFilter === chip.id}
+                onClick={() => onServiceFilterChange(serviceFilter === chip.id ? null : chip.id)}
+                label={chip.label}
+                icon={<ServiceIcon id={chip.id} className="h-3.5 w-3.5" />}
               />
-            );
-          })}
-          {chipsOrder.map((c) => (
-            <FilterChip
-              key={c.id}
-              active={filter === c.id}
-              onClick={() => onFilterChange(filter === c.id ? null : c.id)}
-              label={c.label}
-              icon={<CategoryIcon category={c.id} className="h-3.5 w-3.5" />}
-            />
-          ))}
+            ) : (
+              <FilterChip
+                key={chip.id}
+                active={filter === chip.id}
+                onClick={() => onFilterChange(filter === chip.id ? null : chip.id)}
+                label={chip.label}
+                icon={<CategoryIcon category={chip.id} className="h-3.5 w-3.5" />}
+              />
+            )
+          )}
           </div>
           {/* Letrero «Desliza…»: indica si quedan más categorías fuera de
               vista y hacia qué lado (se apaga solo cuando todas caben). */}
