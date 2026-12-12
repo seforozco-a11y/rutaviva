@@ -49,7 +49,7 @@ railway volume add --mount-path /data
 railway variables --set "DATABASE_URL=file:/data/rutaviva.db"
 railway variables --set "NODE_ENV=production"
 railway variables --set "NEXT_TELEMETRY_DISABLED=1"
-railway variables --set "ADMIN_PIN=TU-PIN-SEGURO"        # ⚠️ NUNCA el de demo (rutaviva2025)
+railway variables --set "ADMIN_PIN=TU-PIN-SEGURO"        # ⚠️ Nunca reutilices el PIN de desarrollo del código; en producción no hay respaldo (fail closed)
 railway variables --set "ADMIN_SECRET=genera-una-cadena-larga-y-aleatoria"
 ```
 > Genera el `ADMIN_SECRET` con: `openssl rand -hex 32`
