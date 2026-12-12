@@ -59,7 +59,7 @@ Detalles a verificar en la consola actual: ⚠️ número exacto de testers y d�
 3. ⬜ Una **política de privacidad pública en una URL** (requisito obligatorio de Play para TODAS las apps). Sugerencia: una página `/privacidad` simple en el mismo backend desplegado, o un documento alojado (Google Docs publicado / Notion). RutaViva no tiene anuncios ni SDKs de terceros, así que la política es sencilla: recoge nombre mostrado, reseñas, fotos y ubicación GPS para ordenar resultados; datos guardados en el backend propio; sin publicidad; solicitudes de borrado al correo de contacto.
 4. ⬜ Un **correo de contacto** público (ej. `contacto@rutaviva.mx`) para la ficha y para solicitudes de borrado de datos.
 5. ⬜ **Keystore de producción** generado y subido a los secrets de GitHub (sección 2.4).
-6. ⬜ **Cambiar el PIN del admin por defecto** (`rutaviva2025`) antes de publicar — ver nota al final de la sección 5.
+6. ⬜ **Definir el PIN del admin en producción** (variable `ADMIN_PIN`) antes de publicar — ver nota al final de la sección 5. En producción el código NO trae PIN de respaldo: sin la variable, el panel queda inhabilitado (fail closed).
 
 ---
 
@@ -183,7 +183,7 @@ La app Android es un contenedor (WebView de Capacitor) que carga la web app **re
 2. Sube el repo a Vercel (<https://vercel.com> → *Add New Project* → importa el repo de GitHub).
 3. En Vercel → *Settings* → *Environment Variables*:
    - `DATABASE_URL` = la connection string Postgres (con `?sslmode=require`; si usas pooling de Supabase, el puerto 6543 con `?pgbouncer=true`, y declara además `DIRECT_URL` al puerto 5432 para migraciones).
-   - `ADMIN_PIN` = el PIN nuevo (NO `rutaviva2025`).
+   - `ADMIN_PIN` = el PIN del equipo editorial (no reutilices ningún PIN público de desarrollo).
    - `ADMIN_SECRET` = una cadena aleatoria larga (firma la cookie de admin).
 4. **Migrar Prisma de SQLite a Postgres** (Prisma cambia el provider, el resto del esquema se mantiene igual):
 
@@ -374,7 +374,7 @@ La política de Contenido generado por los usuarios (UGC) de Google Play exige, 
 | 4 | **Reglas de publicación visibles para los usuarios** | "Formatos y principios" del proyecto: el **checklist de validación** que se muestra al administrador y la sección **"¿Cómo funciona la publicación?"** en el panel Guía (`about-panel.tsx`: viajero → equipo → app). Además, al enviar una reseña o sugerencia, la app avisa *"Tu reseña está en revisión"* / *"Sugerencia enviada"*, dejando claro que nada se publica directo. | ✅ |
 | 5 | **Declaración de UGC en Play Console y política de privacidad** | Formulario de contenido UGC + Seguridad de datos (sección 4) con la evidencia de las filas 1–4; URL de política de privacidad en la ficha. | ⚠️ Al publicar |
 
-> **🔴 NOTA CRÍTICA ANTES DE PUBLICAR:** el PIN del administrador por defecto es `rutaviva2025` (está como default en el código, sobrescribible con la variable de entorno `ADMIN_PIN`). **Cámbialo en el hosting de producción** (variable `ADMIN_PIN`) antes de subir el AAB a producción; con el PIN por defecto, cualquiera que conozca el proyecto podría aprobar contenido. Verifica también que `ADMIN_SECRET` sea una cadena aleatoria larga.
+> **🔴 NOTA CRÍTICA ANTES DE PUBLICAR:** en producción el panel de administración SOLO acepta el PIN definido en la variable de entorno `ADMIN_PIN` — el código NO trae PIN de respaldo (falla cerrado: sin la variable, el login queda inhabilitado). Define `ADMIN_PIN` con el PIN del equipo y `ADMIN_SECRET` como una cadena aleatoria larga ANTES de subir el AAB a producción.
 
 ---
 
@@ -434,7 +434,7 @@ Rutina para cada actualización:
 - [ ] Cuenta de Google Play Developer creada y verificada (US$25 pagados).
 - [ ] Decidida la vía: organizacional (sin cuarentena) o personal (pruebas cerradas 12 testers × 14 días). ⚠️
 - [ ] Correo de contacto público y política de privacidad publicada en una URL.
-- [ ] PIN de admin cambiado en producción (`ADMIN_PIN` ≠ `rutaviva2025`) y `ADMIN_SECRET` aleatorio.
+- [ ] `ADMIN_PIN` definido en producción (el código no trae PIN de respaldo) y `ADMIN_SECRET` aleatorio.
 
 ### Backend y build
 - [ ] Backend Next.js desplegado con HTTPS (Vercel/Neon/Supabase, Railway o VPS) y dominio funcionando.

@@ -10,13 +10,32 @@
  * aceptada por el servidor a las 24 h como máximo, aunque sobreviva en
  * disco. Rotar ADMIN_SECRET invalida TODAS las sesiones al instante
  * (botón de pánico).
+ *
+ * FAIL CLOSED en producción (desde 12-dic 2026): este archivo es público en
+ * GitHub, así que NO existe valor de respaldo cuando NODE_ENV=production —
+ * si ADMIN_PIN o ADMIN_SECRET no están definidos, el login queda inhabilitado
+ * (pinIsValid → false) y la sesión nunca se acepta (isAdminRequest → false)
+ * en lugar de caer a credenciales públicas. Los valores por defecto SOLO
+ * existen en desarrollo. Las rutas públicas que importan este módulo solo
+ * usan ipHashOf (HMAC pseudonimizado), que no depende de credenciales.
  */
 import crypto from "crypto";
 import type { NextRequest } from "next/server";
 
 export const ADMIN_COOKIE = "rv_admin";
-const SECRET = process.env.ADMIN_SECRET || "rutaviva-dev-secret";
-const PIN = process.env.ADMIN_PIN || "rutaviva2025";
+
+const IS_PRODUCTION = process.env.NODE_ENV === "production";
+
+/** Credencial de entorno; en producción sin valor ⇒ cadena vacía (fail closed).
+ * Los defaults públicos SOLO aplican en desarrollo. */
+function credentialEnv(name: string, devDefault: string): string {
+  const value = (process.env[name] ?? "").trim();
+  if (value.length > 0) return value;
+  return IS_PRODUCTION ? "" : devDefault;
+}
+
+const SECRET = credentialEnv("ADMIN_SECRET", "rutaviva-dev-secret");
+const PIN = credentialEnv("ADMIN_PIN", "rutaviva2025");
 /**
  * PIN de demostración (opcional) SOLO para la declaración de "Detalles de
  * acceso" de Google Play Console: permite al revisor entrar al panel de
@@ -33,8 +52,16 @@ function sessionBucket(now: number): number {
   return Math.floor(now / SESSION_WINDOW_MS);
 }
 
-/** Token de sesión del bloque de tiempo actual (rota solo cada 12 h). */
+/** Token de sesión del bloque de tiempo actual (rota solo cada 12 h).
+ * Con ADMIN_SECRET ausente en producción lanza: nunca se firma con una clave
+ * vacía/pública. Las llamadas legítimas pasan antes por pinIsValid, que ya
+ * exigió credenciales. */
 export function adminToken(now = Date.now()): string {
+  if (SECRET.length === 0) {
+    throw new Error(
+      "[admin-auth] ADMIN_SECRET no definido en producción: sesión no firmable (fail closed)."
+    );
+  }
   const bucket = sessionBucket(now);
   return crypto.createHmac("sha256", SECRET).update(`admin-v1|${bucket}`).digest("hex");
 }
@@ -48,6 +75,9 @@ function timingSafeMatches(a: string, b: string): boolean {
 }
 
 export function pinIsValid(pin: unknown): boolean {
+  // Fail closed: sin ADMIN_PIN en producción no hay login (ni siquiera con el
+  // PIN demo del revisor de Google — ese requiere el PIN real configurado).
+  if (PIN.length === 0) return false;
   if (typeof pin !== "string") return false;
   // Tolerante a errores de tecleo: se compara normalizado (sin espacios
   // accidentales y sin distinguir mayúsculas/minúsculas) en tiempo constante.
@@ -66,6 +96,8 @@ export function pinIsValid(pin: unknown): boolean {
 /** Verifica la cookie del request contra el token del bloque actual o el
  * anterior (gracia para no cortar sesiones justo en el cambio de ventana). */
 export function isAdminRequest(req: NextRequest): boolean {
+  // Fail closed: sin ADMIN_SECRET en producción ninguna cookie se acepta.
+  if (SECRET.length === 0) return false;
   const token = req.cookies.get(ADMIN_COOKIE)?.value;
   if (!token) return false;
   const now = Date.now();

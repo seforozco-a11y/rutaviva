@@ -76,3 +76,12 @@ android/.cxx
 # Capturas/imágenes subidas por el usuario (no van al repo)
 /upload/
 .tmp-auth/
+
+# Documentación interna de operación/continuidad (no público desde 12-dic 2026)
+/RUTAVIVA-ESTADO.md
+/worklog.md
+/agent-ctx/
+
+# Base de datos local de desarrollo (datos de demo; no público)
+/db/*.db
+/db/*.db-journal
