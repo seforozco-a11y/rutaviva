@@ -3,10 +3,18 @@
  * CLI falla con "User not found" al pedir /v2/user; la API acepta el token
  * directamente).
  *
- * Uso: bun scripts/deploy-vercel.ts [--dry]
+ * Uso: bun scripts/deploy-vercel.ts [--dry] [--git]
  * Token: /home/z/.vercel-token (chmod 600) o variable de entorno VERCEL_TOKEN.
  * NOTA (28/oct): SIN teamId — el teamId viejo provocaba 403 scope "oroxco";
  * si algún día hace falta, VERCEL_TEAM_ID de entorno.
+ *
+ * Dos modos:
+ *   (default) sube los archivos trackeados inline (base64) — límite duro de
+ *     Vercel: cuerpo ≤ 10 MB. Con el JSON de 3,206 lugares (836 KB) el payload
+ *     llegó a 11.2 MB y la API respondió "Request body too large" (13-dic-2026).
+ *   --git  deploy por gitSource: Vercel clona el repo de GitHub en el ref
+ *     HEAD local (debe estar pusheado) — sin límite de cuerpo. repoId fijo
+ *     del repo seforozco-a11y/rutaviva (verificado en deploys del 19-nov).
  */
 import { readFileSync, statSync } from "node:fs";
 import { join, dirname } from "node:path";
@@ -27,6 +35,8 @@ function vercelToken(): string {
 const EXCLUDE_DIRS = new Set(["docs", "android", "assets", "db", ".github"]);
 
 const dry = process.argv.includes("--dry");
+const useGit = process.argv.includes("--git");
+const GIT_REPO_ID = 1431800848; // github.com/seforozco-a11y/rutaviva
 
 function listFiles(): string[] {
   const out = Bun.spawnSync(["git", "ls-files"], { cwd: ROOT });
@@ -63,7 +73,11 @@ const payloadFiles = files.map((f) => {
 
 const totalMB =
   payloadFiles.reduce((s, f) => s + (f.data?.length ?? 0), 0) / 1024 / 1024;
-console.log(`${excludedMB}; subiendo ${payloadFiles.length} archivos (~${totalMB.toFixed(1)} MB)`);
+console.log(
+  useGit
+    ? `modo --git: deploy por gitSource (repoId ${GIT_REPO_ID}, sin límite de cuerpo)`
+    : `${excludedMB}; subiendo ${payloadFiles.length} archivos (~${totalMB.toFixed(1)} MB)`,
+);
 if (dry) {
   console.log(files.slice(0, 40).join("\n"));
   process.exit(0);
@@ -84,19 +98,34 @@ const res = await fetch(
       Authorization: `Bearer ${vercelToken()}`,
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({
-      name: PROJECT,
-      target: "production",
-      meta: { githubCommitSha: sha, githubCommitMessage: msg.slice(0, 200) },
-      projectSettings: {
-        framework: "nextjs",
-        buildCommand: null,
-        installCommand: null,
-        devCommand: null,
-        outputDirectory: null,
-      },
-      files: payloadFiles,
-    }),
+    body: JSON.stringify(
+      useGit
+        ? {
+            name: PROJECT,
+            target: "production",
+            gitSource: { type: "git", repoId: GIT_REPO_ID, ref: sha },
+            projectSettings: {
+              framework: "nextjs",
+              buildCommand: null,
+              installCommand: null,
+              devCommand: null,
+              outputDirectory: null,
+            },
+          }
+        : {
+            name: PROJECT,
+            target: "production",
+            meta: { githubCommitSha: sha, githubCommitMessage: msg.slice(0, 200) },
+            projectSettings: {
+              framework: "nextjs",
+              buildCommand: null,
+              installCommand: null,
+              devCommand: null,
+              outputDirectory: null,
+            },
+            files: payloadFiles,
+          },
+    ),
   }
 );
 
