@@ -69,7 +69,12 @@ async function loadCatalogFromDb(): Promise<PlaceDTO[]> {
   const rows = await db.singularPlace.findMany({
     where: { active: true, status: "APPROVED" },
     orderBy: [{ featured: "desc" }, { createdAt: "desc" }],
-    take: 200,
+    // SIN take: el catálogo pasó de 174 a ~3,300 lugares (importación DENUE+OSM
+    // 13-dic-2026) y el take:200 de la era del catálogo chico empujaba FUERA de
+    // la app a los lugares curados más viejos (orderBy createdAt desc los deja
+    // al final). El costo en bytes lo absorbe el CDN (s-maxage=60 + gzip/brotli)
+    // y el recorte de pines/paginado de tarjetas vive ahora en el cliente
+    // (map-canvas cullPlaces / places-list revelado progresivo).
     select: {
       id: true,
       name: true,

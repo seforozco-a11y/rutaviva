@@ -57,6 +57,14 @@ export function PlacesList({
 }: PlacesListProps) {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<string>("all");
+  // Revelado progresivo (13-dic-2026): el catálogo pasó de 174 a ~3,300
+  // lugares con la importación DENUE+OSM y montar miles de tarjetas a la vez
+  // se arrastra al abrir la vista. Mismo orden de siempre, en páginas; el
+  // contador NO se reinicia al cambiar búsqueda/categoría a propósito — la
+  // búsqueda difusa ya devuelve máx 60 y conservar la intención «mostrar
+  // más» del usuario es válido en ambos caminos.
+  const PAGE_SIZE = 120;
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
   const filtered = useMemo(() => {
     let list = places;
@@ -179,8 +187,9 @@ export function PlacesList({
               text="Escribe una parte del nombre o como lo escuchas — la búsqueda tolera errores de ortografía — o quita el filtro de categoría."
             />
           ) : (
-            <ul className="space-y-3">
-              {filtered.map((p) => {
+            <>
+              <ul className="space-y-3">
+              {filtered.slice(0, visibleCount).map((p) => {
                 const cat = categoryVisual(p.category);
                 return (
                 <li key={p.id}>
@@ -244,7 +253,17 @@ export function PlacesList({
                 </li>
                 );
               })}
-            </ul>
+              </ul>
+              {filtered.length > visibleCount && (
+                <button
+                  type="button"
+                  onClick={() => setVisibleCount((n) => n + PAGE_SIZE)}
+                  className="w-full rounded-2xl border border-stone-200 bg-white py-3 text-sm font-semibold text-emerald-800 shadow-sm transition hover:border-emerald-300 hover:bg-emerald-50"
+                >
+                  Mostrar más — quedan {(filtered.length - visibleCount).toLocaleString("es-MX")}
+                </button>
+              )}
+            </>
           )}
         </>
       )}

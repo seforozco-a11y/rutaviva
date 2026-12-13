@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useMemo, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { Circle, MapContainer, Marker, TileLayer, useMap } from "react-leaflet";
+import { Circle, MapContainer, Marker, TileLayer, useMap, useMapEvents } from "react-leaflet";
 import { LocateFixed, Minus, Plus } from "lucide-react";
 import { categoryLabel } from "@/lib/geo";
 import { categorySvg, categoryVisual } from "@/lib/category-visual";
@@ -16,6 +16,56 @@ import type {
 } from "@/lib/place-types";
 
 export type MapFocus = { lat: number; lng: number; zoom?: number; k: number };
+
+/**
+ * Recorte de pines por viewport (13-dic-2026): el catálogo pasó de 174 a
+ * ~3,300 lugares con la importación DENUE+OSM, y crear un marcador DOM por
+ * lugar —Leaflet divIcon— se arrastra en un teléfono aunque la curva de
+ * PinScaleController los desvanezca al alejar. Solo se crean los pines que
+ * caen dentro del viewport (con margen) y, si aun así hay demasiados, los
+ * más cercanos al centro. VISUALMENTE no cambia nada: los pines fuera de
+ * pantalla son invisibles por definición, y la escala/opacidad la sigue
+ * pintando PinScaleController exactamente igual.
+ */
+const MAX_VISIBLE_PINS = 700;
+const VIEWPORT_PAD = 0.25; // 25 % más allá de cada borde
+
+/** Bounds actuales del mapa (null solo en el primer render). */
+function useViewportBounds(): L.LatLngBounds | null {
+  const [bounds, setBounds] = useState<L.LatLngBounds | null>(null);
+  const map = useMapEvents({
+    moveend: () => setBounds(map.getBounds()),
+    zoomend: () => setBounds(map.getBounds()),
+  });
+  // Bounds iniciales, en microtarea (la regla react-hooks/set-state-in-effect
+  // prohíbe setState síncrono dentro del effect; los eventos ya cubren el resto).
+  useEffect(() => {
+    const t = setTimeout(() => setBounds(map.getBounds()), 0);
+    return () => clearTimeout(t);
+  }, [map]);
+  return bounds;
+}
+
+/** Pines que de verdad se crean en el DOM (ver nota de arriba). */
+function cullPlaces(
+  places: SingularPlaceDTO[],
+  bounds: L.LatLngBounds | null,
+): SingularPlaceDTO[] {
+  if (places.length <= MAX_VISIBLE_PINS) return places;
+  if (!bounds) return places.slice(0, MAX_VISIBLE_PINS);
+  const padded = bounds.pad(VIEWPORT_PAD);
+  const inView = places.filter((p) => padded.contains([p.lat, p.lng]));
+  if (inView.length <= MAX_VISIBLE_PINS) return inView;
+  const c = bounds.getCenter();
+  return inView
+    .map((p) => ({
+      p,
+      d: (p.lat - c.lat) ** 2 + ((p.lng - c.lng) * Math.cos((c.lat * Math.PI) / 180)) ** 2,
+    }))
+    .sort((a, b) => a.d - b.d)
+    .slice(0, MAX_VISIBLE_PINS)
+    .map(({ p }) => p);
+}
 
 /**
  * Servicio esencial activo sobre el mapa (chip Farmacias/Gasolineras/
@@ -216,11 +266,28 @@ export function MapCanvas({
   serviceOverlay,
   servicePlaces,
 }: MapCanvasProps) {
+  const bounds = useViewportBounds();
   const center: [number, number] = origin ? [origin.lat, origin.lng] : [19.4326, -99.1332];
-  // Solo lugares singulares: filtrados por la categoría elegida (null = todas).
-  const visiblePlaces = categoryFilter
-    ? singularPlaces.filter((p) => p.category === categoryFilter)
-    : singularPlaces;
+  // Solo lugares singulares: filtrados por la categoría elegida (null = todas),
+  // luego recortados al viewport (ver cullPlaces).
+  const visiblePlaces = useMemo(() => {
+    const all = categoryFilter
+      ? singularPlaces.filter((p) => p.category === categoryFilter)
+      : singularPlaces;
+    return cullPlaces(all, bounds);
+  }, [singularPlaces, categoryFilter, bounds]);
+  // Pines del catálogo cuando un chip de servicio está activo (ver
+  // ServiceOverlay): misma categoría, también recortados al viewport.
+  const serviceCatalogPlaces = useMemo(
+    () =>
+      serviceOverlay
+        ? cullPlaces(
+            singularPlaces.filter((p) => p.category === serviceOverlay.id),
+            bounds,
+          )
+        : [],
+    [singularPlaces, serviceOverlay, bounds],
+  );
 
   /** Abre la ficha de un servicio OSM (kind "common", con su color). */
   const openCommon = (n: NearbyPlaceDTO) => {
@@ -276,9 +343,7 @@ export function MapCanvas({
               lugar desaparecía al tocar el chip «Farmacias»). Con el servicio
               activo SOLO se muestran los del servicio — el resto del catálogo
               se oculta para no competir por la atención, igual que antes. */}
-          {singularPlaces
-            .filter((p) => p.category === serviceOverlay.id)
-            .map((p) => (
+          {serviceCatalogPlaces.map((p) => (
               <Marker
                 key={`cat-${p.id}`}
                 position={[p.lat, p.lng]}

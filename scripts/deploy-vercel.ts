@@ -1,17 +1,26 @@
 /**
- * Deploy a producción de Vercel por API (el token es de equipo y el CLI
- * falla con "User not found" al pedir /v2/user; la API acepta teamId).
+ * Deploy a producción de Vercel por API (el token es de equipo/scoped y el
+ * CLI falla con "User not found" al pedir /v2/user; la API acepta el token
+ * directamente).
  *
  * Uso: bun scripts/deploy-vercel.ts [--dry]
- * Requiere /home/z/.vercel-token (chmod 600).
+ * Token: /home/z/.vercel-token (chmod 600) o variable de entorno VERCEL_TOKEN.
+ * NOTA (28/oct): SIN teamId — el teamId viejo provocaba 403 scope "oroxco";
+ * si algún día hace falta, VERCEL_TEAM_ID de entorno.
  */
 import { readFileSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { join, dirname } from "node:path";
 
-const ROOT = "/home/z/my-project";
-const TOKEN = readFileSync("/home/z/.vercel-token", "utf8").trim();
-const TEAM_ID = "team_kHOKJaxDF4lHveDDN7pZvho6";
+// Raíz del repo = directorio padre de scripts/ (robusto a cambios de layout).
+const ROOT = dirname(dirname(import.meta.path));
+const TEAM_ID = (process.env.VERCEL_TEAM_ID ?? "").trim();
 const PROJECT = "rutaviva";
+
+function vercelToken(): string {
+  const env = (process.env.VERCEL_TOKEN ?? "").trim();
+  if (env) return env;
+  return readFileSync("/home/z/.vercel-token", "utf8").trim();
+}
 
 // Carpetas que NO aporta nada al build de Next.js en Vercel (docs, app
 // Android Capacitor, assets nativos y la BD local de desarrollo).
@@ -65,12 +74,14 @@ const sha = Bun.spawnSync(["git", "rev-parse", "HEAD"], { cwd: ROOT })
 const msg = Bun.spawnSync(["git", "log", "-1", "--pretty=%s"], { cwd: ROOT })
   .stdout.toString().trim();
 
+const teamQuery = TEAM_ID ? `&teamId=${TEAM_ID}` : "";
+
 const res = await fetch(
-  `https://api.vercel.com/v13/deployments?skipAutoDetectionChanged=1&teamId=${TEAM_ID}`,
+  `https://api.vercel.com/v13/deployments?skipAutoDetectionChanged=1${teamQuery}`,
   {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${TOKEN}`,
+      Authorization: `Bearer ${vercelToken()}`,
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
@@ -101,8 +112,8 @@ console.log("Deployment creado:", depId, created.url ?? "");
 for (let i = 0; i < 60; i++) {
   await new Promise((r) => setTimeout(r, 6000));
   const r2 = await fetch(
-    `https://api.vercel.com/v13/deployments/${depId}?teamId=${TEAM_ID}`,
-    { headers: { Authorization: `Bearer ${TOKEN}` } }
+    `https://api.vercel.com/v13/deployments/${depId}${TEAM_ID ? `?teamId=${TEAM_ID}` : ""}`,
+    { headers: { Authorization: `Bearer ${vercelToken()}` } }
   );
   const d = await r2.json();
   const state = d.readyState ?? d.status;
@@ -112,8 +123,8 @@ for (let i = 0; i < 60; i++) {
     if (state !== "READY") {
       if (d.errorMessage) console.error("errorMessage:", d.errorMessage);
       const logs = await fetch(
-        `https://api.vercel.com/v2/deployments/${depId}/events?limit=100&teamId=${TEAM_ID}`,
-        { headers: { Authorization: `Bearer ${TOKEN}` } }
+        `https://api.vercel.com/v2/deployments/${depId}/events?limit=100${TEAM_ID ? `&teamId=${TEAM_ID}` : ""}`,
+        { headers: { Authorization: `Bearer ${vercelToken()}` } }
       ).then((r) => r.json());
       for (const ev of logs ?? []) {
         const t = ev.payload?.text ?? ev.text ?? "";

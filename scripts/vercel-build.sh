@@ -107,6 +107,16 @@ else
   npx tsx scripts/import-categorias-excel.ts
 fi
 
+# 6b) Reporte de tamaño de la BD (diagnóstico de cuota de Neon; corre DESPUÉS
+# de las importaciones para dejar en el log del build el tamaño real con el
+# catálogo actualizado. Contra SQLite (dev) solo informa y no aplica).
+echo "reporte de tamaño de BD..."
+if command -v bun >/dev/null 2>&1; then
+  bun scripts/measure-db.ts || echo "(reporte de tamaño falló; no bloquea el build)"
+else
+  npx tsx scripts/measure-db.ts || echo "(reporte de tamaño falló; no bloquea el build)"
+fi
+
 # 6) Build de Next.js (el script "build" también copia static+public a standalone)
 echo "next build..."
 if command -v bun >/dev/null 2>&1; then
