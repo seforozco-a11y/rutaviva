@@ -34,6 +34,10 @@
 | Móvil | Capacitor 8 (plugins: Geolocation, SplashScreen, App) |
 | Infra | Vercel (producción) · GitHub Actions (CI del AAB) · OpenStreetMap/Overpass (POIs en vivo) |
 
+### Fuentes de datos del catálogo
+
+El catálogo propio de lugares singulares se alimenta de tres fuentes: la **captura del equipo RutaViva** (alta manual vía panel), **OpenStreetMap** (© OpenStreetMap contributors, ODbL 1.0) y el **DENUE** de INEGI (datos públicos; INEGI, DENUE). Las cargas masivas se hacen con importadores idempotentes (`scripts/import-*.ts`) que corren en cada deploy y solo insertan lo que falta, con deduplicación por nombre normalizado/distancia y similitud LCS (`scripts/build-categorias-excel.py` documenta el mapeo del Excel de categorías DENUE+OSM).
+
 ## Arquitectura
 
 ```

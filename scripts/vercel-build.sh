@@ -98,6 +98,15 @@ else
   npx tsx scripts/import-excel-places.ts
 fi
 
+# 5c) Importar los lugares del Excel de categorías DENUE+OSM (idempotente,
+# corre en cada build; mismas reglas de dedup que el importador v1).
+echo "importando lugares del Excel de categorías (DENUE+OSM)..."
+if command -v bun >/dev/null 2>&1; then
+  bun scripts/import-categorias-excel.ts
+else
+  npx tsx scripts/import-categorias-excel.ts
+fi
+
 # 6) Build de Next.js (el script "build" también copia static+public a standalone)
 echo "next build..."
 if command -v bun >/dev/null 2>&1; then

@@ -138,8 +138,10 @@ async function main() {
   const file = join(process.cwd(), "scripts", "data", "lugares-excel.json");
   const rows: ExcelPlace[] = JSON.parse(readFileSync(file, "utf8"));
 
+  // Dedup contra TODAS las filas (cualquier estado/active): si el equipo
+  // desactiva o rechaza una fila desde el panel, el siguiente deploy NO debe
+  // re-insertarla (antes comparaba solo APPROVED+active y podía resucitarla).
   const existing = await db.singularPlace.findMany({
-    where: { active: true, status: "APPROVED" },
     select: { name: true, lat: true, lng: true },
   });
   console.log(
