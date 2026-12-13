@@ -30,20 +30,31 @@ export type MapFocus = { lat: number; lng: number; zoom?: number; k: number };
 const MAX_VISIBLE_PINS = 700;
 const VIEWPORT_PAD = 0.25; // 25 % más allá de cada borde
 
-/** Bounds actuales del mapa (null solo en el primer render). */
-function useViewportBounds(): L.LatLngBounds | null {
-  const [bounds, setBounds] = useState<L.LatLngBounds | null>(null);
+/**
+ * Bounds actuales del mapa, reportados al padre vía callback (13-dic-2026).
+ *
+ * FIX de la incidencia de la usuaria «no me muestra el mapa»: la versión
+ * previa era el hook useViewportBounds() llamado EN EL CUERPO de MapCanvas —
+ * pero useMapEvents() exige el contexto de react-leaflet y MapCanvas es el
+ * PADRE de <MapContainer>, así que useLeafletContext() lanzaba
+ * «No context provided» en el primer render de la pantalla del mapa y el
+ * boundary la derribaba a «Algo se interrumpió» SIEMPRE, con 174 o 3,268
+ * lugares. Los hooks de Leaflet solo pueden vivir DENTRO de <MapContainer>:
+ * este componente se monta dentro y sube los bounds por callback (setState
+ * del padre es estable entre renders, no re-suscribe).
+ */
+function ViewportBounds({ onBounds }: { onBounds: (b: L.LatLngBounds) => void }) {
   const map = useMapEvents({
-    moveend: () => setBounds(map.getBounds()),
-    zoomend: () => setBounds(map.getBounds()),
+    moveend: () => onBounds(map.getBounds()),
+    zoomend: () => onBounds(map.getBounds()),
   });
   // Bounds iniciales, en microtarea (la regla react-hooks/set-state-in-effect
   // prohíbe setState síncrono dentro del effect; los eventos ya cubren el resto).
   useEffect(() => {
-    const t = setTimeout(() => setBounds(map.getBounds()), 0);
+    const t = setTimeout(() => onBounds(map.getBounds()), 0);
     return () => clearTimeout(t);
-  }, [map]);
-  return bounds;
+  }, [map, onBounds]);
+  return null;
 }
 
 /** Pines que de verdad se crean en el DOM (ver nota de arriba). */
@@ -266,7 +277,9 @@ export function MapCanvas({
   serviceOverlay,
   servicePlaces,
 }: MapCanvasProps) {
-  const bounds = useViewportBounds();
+  // Bounds del viewport para el recorte de pines (cullPlaces). El estado vive
+  // aquí; quien lo llena es <ViewportBounds/> montado DENTRO de MapContainer.
+  const [bounds, setBounds] = useState<L.LatLngBounds | null>(null);
   const center: [number, number] = origin ? [origin.lat, origin.lng] : [19.4326, -99.1332];
   // Solo lugares singulares: filtrados por la categoría elegida (null = todas),
   // luego recortados al viewport (ver cullPlaces).
@@ -320,6 +333,7 @@ export function MapCanvas({
         // se muestra un gris piedra en lugar del ícono de imagen rota.
         errorTileUrl="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='256' height='256'><rect width='256' height='256' fill='%23f5f5f4'/><text x='128' y='136' text-anchor='middle' font-family='system-ui' font-size='14' fill='%23a8a29e'>Sin mapa</text></svg>"
       />
+      <ViewportBounds onBounds={setBounds} />
       <SizeInvalidator />
       <FocusController focus={focus} />
       <PinScaleController />
