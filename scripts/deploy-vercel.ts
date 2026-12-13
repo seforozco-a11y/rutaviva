@@ -103,7 +103,7 @@ const res = await fetch(
         ? {
             name: PROJECT,
             target: "production",
-            gitSource: { type: "git", repoId: GIT_REPO_ID, ref: sha },
+            gitSource: { type: "github", repoId: GIT_REPO_ID, ref: sha },
             projectSettings: {
               framework: "nextjs",
               buildCommand: null,
