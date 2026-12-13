@@ -78,6 +78,13 @@ WHERE "reviewId" IS NULL AND "placeId" IS NOT NULL AND "id" NOT IN (
 );
 SQL
 
+# 5) Sembrar e importar — SE OMITE con SKIP_IMPORTS=1 (builds de diagnóstico:
+# el log de las importaciones es de miles de líneas "OMITIDA" y la API de
+# eventos de Vercel trunca ~410, perdiendo el reporte de tamaño; sin las
+# importaciones el log cabe completo). El reporte 6b corre SIEMPRE.
+if [ "${SKIP_IMPORTS:-0}" = "1" ]; then
+  echo "SKIP_IMPORTS=1: omitiendo seed e importaciones (build de diagnóstico)"
+else
 # 5) Sembrar catálogo solo si la BD está vacía
 echo "seed si está vacía..."
 if command -v bun >/dev/null 2>&1; then
@@ -105,6 +112,7 @@ if command -v bun >/dev/null 2>&1; then
   bun scripts/import-categorias-excel.ts
 else
   npx tsx scripts/import-categorias-excel.ts
+fi
 fi
 
 # 6b) Reporte de tamaño de la BD (diagnóstico de cuota de Neon; corre DESPUÉS
