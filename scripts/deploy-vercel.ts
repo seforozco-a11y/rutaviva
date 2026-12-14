@@ -104,13 +104,11 @@ const res = await fetch(
             name: PROJECT,
             target: "production",
             gitSource: { type: "github", repoId: GIT_REPO_ID, ref: sha },
-            projectSettings: {
-              framework: "nextjs",
-              buildCommand: null,
-              installCommand: null,
-              devCommand: null,
-              outputDirectory: null,
-            },
+            // SIN projectSettings: los tokens con permisos limitados (p.ej.
+            // token 18 del 14-dic: leer OK, deploy OK) reciben 403 SAML
+            // "scope oroxco" al tocar ajustes del proyecto. El proyecto ya
+            // tiene framework Next.js configurado en el dashboard y el build
+            // sin este campo compila importaciones y todo (dpl_4Pgd8, 14-dic).
           }
         : {
             name: PROJECT,
