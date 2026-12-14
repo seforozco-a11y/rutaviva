@@ -75,6 +75,9 @@ type ExcelPlace = {
   lng: number;
   address: string | null;
   tips: string | null;
+  /** Proveniencia de la fila («DENUE (INEGI)» / «OpenStreetMap»); el JSON la trae
+   * desde el 13-dic. Permite aplicar la regla B CRUZANDO fuentes dentro del lote. */
+  fuente?: string;
 };
 
 type KnownPlace = {
@@ -83,6 +86,7 @@ type KnownPlace = {
   lng: number;
   category: string;
   fromBatch: boolean; // true = fila insertada en esta misma corrida
+  fuente?: string; // solo filas del lote (las de la BD no guardan fuente)
 };
 
 /** Normaliza para comparar: minúsculas, sin acentos, solo letras/números. */
@@ -130,8 +134,13 @@ function lcsRatio(a: string, b: string): number {
  *
  * Regla A (mismo nombre normalizado <250 m): contra todo el catálogo, lote
  * incluido — un establecimiento con el mismo nombre a <250 m es indistinguible.
- * Regla B (nombre parecido <50 m): SOLO contra filas pre-existentes en la BD
- * (fuente distinta del DENUE) y con umbral según coincidencia de categoría.
+ * Regla B (nombre parecido <50 m): contra filas pre-existentes en la BD y,
+ * desde el 14-dic, TAMBIÉN contra filas del MISMO lote cuando provienen de
+ * OTRA fuente (OSM vs DENUE) — el Excel del 14-dic mezcla ambas en un solo
+ * lote y el mismo negocio puede aparecer dos veces («Customs Suites Hotel» de
+ * OSM a 19 m de «Marthas Custoums Suites y Hotel» del DENUE, LCS 0.80).
+ * Fuente IGUAL dentro del lote sigue exenta: dos filas DENUE parecidas y
+ * cercanas son vecinos distintos («Abarrotes Bety» junto a «Abarrotes Cecy»).
  */
 function findDuplicate(
   row: ExcelPlace,
@@ -143,16 +152,18 @@ function findDuplicate(
     if (nRow === norm(p.name) && d < RADIUS_SAME_NAME_M) {
       return { place: p, distanceM: d, reason: `mismo nombre a ${Math.round(d)} m` };
     }
-    if (p.fromBatch) continue; // regla B nunca entre filas del mismo lote
-    if (d < RADIUS_FUZZY_M) {
-      const ratio = lcsRatio(nRow, norm(p.name));
-      const threshold = p.category === row.category ? FUZZY_MIN : FUZZY_MIN_CROSS;
-      if (ratio >= threshold) {
-        return {
-          place: p,
-          distanceM: d,
-          reason: `nombre parecido (${ratio.toFixed(2)}${p.category === row.category ? "" : ", categoría distinta"}) a ${Math.round(d)} m`,
-        };
+    if (!p.fromBatch || (p.fuente && row.fuente && p.fuente !== row.fuente)) {
+      // regla B: vs BD siempre; vs el lote solo cruzando fuentes (OSM↔DENUE)
+      if (d < RADIUS_FUZZY_M) {
+        const ratio = lcsRatio(nRow, norm(p.name));
+        const threshold = p.category === row.category ? FUZZY_MIN : FUZZY_MIN_CROSS;
+        if (ratio >= threshold) {
+          return {
+            place: p,
+            distanceM: d,
+            reason: `nombre parecido (${ratio.toFixed(2)}${p.category === row.category ? "" : ", categoría distinta"}) a ${Math.round(d)} m`,
+          };
+        }
       }
     }
   }
@@ -204,6 +215,7 @@ async function main() {
       lng: row.lng,
       category: row.category,
       fromBatch: true,
+      fuente: row.fuente,
     });
     toInsert.push(row);
   }
