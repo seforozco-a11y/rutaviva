@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { formatDistanceToNow } from "date-fns";
 import { es as esLocale } from "date-fns/locale";
@@ -441,28 +441,61 @@ function AdminDashboard({
   }, [queryClient]);
 
   /**
-   * Objetivo de edición (Task: edición rápida desde el mapa): al llegar los
-   * datos del catálogo, la fila del lugar buscado se pasa a PlacesSection
-   * como estado inicial del diálogo de edición. El efecto consume el objetivo
-   * (abierto o inexistente) para que cerrar el diálogo no lo re-abra.
+   * Objetivo de edición (Task: edición rápida desde el mapa): se resuelve con
+   * fetch DIRECTO por id (GET /api/admin/places/[id]) y NO buscando en
+   * allPlaces del overview — ese listado recorta a 300 filas para mantener el
+   * payload liviano, y con 3,389 lugares el find() casi siempre fallaba: el
+   * botón «Editar lugar» de la ficha mostraba «No se encontró el lugar en el
+   * catálogo» (incidencia del 15-dic, p. ej. Abarrotes Ximello). El endpoint
+   * por id devuelve el lugar completo de cualquier estado (APPROVED/PENDING)
+   * y es el mismo que ya usa el diálogo de edición para su galería.
    */
-  const presetEditing = useMemo(() => {
-    if (!editPlaceId || !overviewQuery.data) return null;
-    return overviewQuery.data.allPlaces.find((p) => p.id === editPlaceId) ?? null;
-  }, [editPlaceId, overviewQuery.data]);
+  const editTargetQuery = useQuery({
+    queryKey: ["admin-edit-target", editPlaceId],
+    queryFn: async (): Promise<AdminPlaceRow> => {
+      const res = await fetch(`/api/admin/places/${editPlaceId}`);
+      if (!res.ok) {
+        throw new Error(res.status === 404 ? "NOT_FOUND" : "FETCH_FAILED");
+      }
+      const raw = (await res.json()) as unknown as AdminPlaceRow & {
+        photos: unknown[];
+      };
+      // Las estadísticas (reseñas/fotos/rating) solo decoran la LISTA del
+      // catálogo; el detalle por id no las trae — defaults neutros.
+      return {
+        ...raw,
+        reviewsCount: 0,
+        photosCount: raw.photos?.length ?? 0,
+        ratingAvg: null,
+        ratingCount: 0,
+      };
+    },
+    enabled: Boolean(editPlaceId),
+    retry: false,
+    refetchOnWindowFocus: false,
+    // staleTime por defecto (0): si el panel se re-abre para el MISMO lugar
+    // tras una edición, el re-fetch trae los valores nuevos al formulario.
+  });
+
+  const presetEditing = editPlaceId ? (editTargetQuery.data ?? null) : null;
 
   useEffect(() => {
-    if (!editPlaceId || !overviewQuery.data) return;
-    const row = overviewQuery.data.allPlaces.find((p) => p.id === editPlaceId);
-    if (!row) {
+    if (!editPlaceId || editTargetQuery.isPending) return;
+    if (editTargetQuery.isError) {
+      const notFound = editTargetQuery.error?.message === "NOT_FOUND";
       toast({
-        title: "No se encontró el lugar en el catálogo",
-        description:
-          "Puede haber sido eliminado o aún estar esperando revisión en la pestaña «Por revisar».",
+        title: notFound
+          ? "No se encontró el lugar en el catálogo"
+          : "No se pudo abrir el lugar para editar",
+        description: notFound
+          ? "Puede haber sido eliminado o aún estar esperando revisión en la pestaña «Por revisar»."
+          : "Revisa tu conexión e intenta de nuevo desde la ficha del lugar.",
       });
     }
     onEditPlaceConsumed?.();
-  }, [editPlaceId, overviewQuery.data, onEditPlaceConsumed, toast]);
+    // Se evalúa una sola vez por objetivo: isPending/isError son estables
+    // porque el query tiene retry:false.
+  }, [editPlaceId, editTargetQuery.isPending, editTargetQuery.isError]);
 
   const logout = useCallback(async () => {
     try {
@@ -1490,6 +1523,18 @@ function PlacesSection(props: {
   const [editing, setEditing] = useState<AdminPlaceRow | null>(
     props.presetEditing ?? null
   );
+  // El objetivo de edición llega por fetch directo (GET por id) y puede
+  // resolver DESPUÉS de que esta sección montó — useState solo captura el
+  // valor inicial; el efecto lo sincroniza al resolverse. Cuando el dashboard
+  // consume el objetivo (presetEditing → null) NO toca el estado: el diálogo
+  // sigue abierto hasta que el equipo lo cierra.
+  const presetRef = useRef(props.presetEditing);
+  useEffect(() => {
+    if (props.presetEditing && props.presetEditing !== presetRef.current) {
+      presetRef.current = props.presetEditing;
+      setEditing(props.presetEditing);
+    }
+  }, [props.presetEditing]);
   const [deleting, setDeleting] = useState<AdminPlaceRow | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const { toast } = useToast();
