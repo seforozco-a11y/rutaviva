@@ -165,40 +165,78 @@
   box-shadow: 0 1px 5px rgba(0, 0, 0, 0.45);
 }
 
-/* Pin clásico para lugares singulares */
+/* Pin en ALFILER ultra delgado (15-dic-2026, petición de la dueña tras el
+   mockup v2 «mejora 3»: pines más pequeños y delgados al inicio y que al
+   hacer zoom muestren más cuerpo). Cabeza circular de 11 px + tallo de
+   1.5 px que hereda su color — el ancho completo (4-13 px según la curva de
+   zoom) deja ver la calle debajo incluso con el catálogo lleno, frente a
+   los ~26 px del teardrop anterior. La punta del tallo cae en (15, 30) del
+   cuadro de 30 px — EXACTAMENTE el punto anclado de Leaflet (iconAnchor
+   15,30; el teardrop viejo quedaba 9 px por debajo del lugar) — y
+   .rv-pin-scale escala con origen en esa punta, así el alfiler crece y se
+   encoge clavado en el sitio. El icono de categoría aparece al acercar
+   (opacidad 0 bajo escala 0.45 ≈ zoom 13.9) porque a lo lejos una cabeza
+   de 4 px no puede cargar un glifo legible. */
 .rv-pin {
-  width: 30px;
-  height: 30px;
-  border-radius: 50% 50% 50% 0;
-  transform: rotate(-45deg);
-  border: 2.5px solid #ffffff;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+  position: absolute;
+  left: 9.5px;
+  top: 4px;
+  width: 11px;
+  height: 11px;
+  border-radius: 9999px;
+  border: 1.5px solid #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
   display: flex;
   align-items: center;
   justify-content: center;
 }
-.rv-pin > svg {
-  transform: rotate(45deg);
+/* Tallo del alfiler: hereda el color de la cabeza y baja hasta la punta */
+.rv-pin::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 10px;
+  width: 1.5px;
+  height: 16px;
+  margin-left: -0.75px;
+  background: inherit;
 }
-/* Icono de categoría dentro del pin (tamaño fijo; el color va inline) */
+/* Puntita de contacto clavada en el lugar que marca */
+.rv-pin::after {
+  content: "";
+  position: absolute;
+  left: 4px;
+  top: 24.5px;
+  width: 3px;
+  height: 3px;
+  border-radius: 9999px;
+  background: inherit;
+  opacity: 0.55;
+}
+/* Icono de categoría dentro de la cabeza; se desvanece al alejar */
 .rv-pin > svg.rv-pin-ico {
-  width: 14px;
-  height: 14px;
+  width: 7px;
+  height: 7px;
+  opacity: clamp(0, calc((var(--rv-pin-scale, 1) - 0.45) / 0.25), 1);
+}
+/* Trazo un poco más grueso para que el glifo se lea en 7 px */
+.rv-pin > svg.rv-pin-ico :is(path, circle, rect, line) {
+  stroke-width: 2.6;
 }
 /* Envoltorio que escala y desvanece el pin con el zoom del mapa:
    PinScaleController (map-canvas.tsx) escribe --rv-pin-scale y
    --rv-pin-opacity en el contenedor de Leaflet (término medio de las curvas
    de la 7.ª y 8.ª ronda: techo 1.25 en el zoom máximo y disminución continua
    al alejar; invisible por debajo de zoom 12.5)
-   y aquí se aplica con el origen de la transformación en la punta del pin
-   (el vértice del rombo tras rotar -45° cae en x=15, y≈36 del cuadro de
-   30px), así el pin crece o se encoge "en el sitio" sin despegarse del
-   lugar que marca. */
+   y aquí se aplica con el origen de la transformación en la punta del alfiler
+   (15, 30 del cuadro de 30 px), así el pin crece o se encoge "en el sitio"
+   sin despegarse del lugar que marca. */
 .rv-pin-scale {
+  position: relative;
   width: 30px;
   height: 30px;
   transform: scale(var(--rv-pin-scale, 1));
-  transform-origin: 15px 36px;
+  transform-origin: 15px 30px;
   opacity: var(--rv-pin-opacity, 1);
   transition: transform 0.15s ease-out, opacity 0.25s ease-out;
 }

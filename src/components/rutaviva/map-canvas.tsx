@@ -108,13 +108,18 @@ type MapCanvasProps = {
 };
 
 /**
- * Pin de lugar singular: color e icono según la categoría (playa, mirador,
- * monumento…). Sin estrellas: la calificación de los usuarios solo se muestra
- * en la hoja de detalle del lugar.
+ * Pin de lugar singular en ALFILER (15-dic-2026, mockup «mejora 3» de la
+ * dueña): cabeza circular de 11 px + tallo de 1.5 px (globals.css .rv-pin);
+ * color e icono según la categoría (playa, mirador, monumento…). Sin
+ * estrellas: la calificación de los usuarios solo se muestra en la hoja de
+ * detalle del lugar.
  *
- * El pin vive dentro de `.rv-pin-scale`, el envoltorio que se encoge
- * gradualmente al alejar el zoom (ver PinScaleController) manteniendo la
- * punta clavada en el lugar que marca.
+ * La punta del tallo cae en (15, 30) del cuadro de 30 px y el iconAnchor es
+ * EXACTAMENTE ese punto — antes el teardrop rotado tenía su vértice en
+ * y≈36 con anchor (15,27), o sea que todos los pines quedaban ~9 px por
+ * debajo del lugar. El pin vive dentro de `.rv-pin-scale`, el envoltorio
+ * que se encoge gradualmente al alejar el zoom (ver PinScaleController)
+ * manteniendo la punta clavada en el lugar que marca.
  */
 function singularIcon(categoryId: string): L.DivIcon {
   const v = categoryVisual(categoryId);
@@ -126,7 +131,7 @@ function singularIcon(categoryId: string): L.DivIcon {
       categorySvg(categoryId, { className: "rv-pin-ico", style: "color:#fff" }) +
       `</div></div>`,
     iconSize: [30, 30],
-    iconAnchor: [15, 27],
+    iconAnchor: [15, 30],
   });
 }
 
@@ -135,9 +140,10 @@ function singularIcon(categoryId: string): L.DivIcon {
  * tienda, bar, hospital) con su IMAGEN REPRESENTATIVA dentro — 30-nov-2026,
  * petición de la usuaria: antes eran puntos .rv-dot de color sin nada, y
  * los lugares singulares sí llevaban su icono. Ahora el servicio usa EL
- * MISMO pin que las categorías (`.rv-pin` + `.rv-pin-scale`, misma punta
- * clavada y misma curva de zoom) pintado del color del servicio y con su
- * icono blanco (píldora, dispensario, canasta, jarra, edificio con cruz).
+ * MISMO alfiler que las categorías (`.rv-pin` + `.rv-pin-scale`, misma
+ * punta clavada y misma curva de zoom) pintado del color del servicio y
+ * con su icono blanco (píldora, dispensario, canasta, jarra, edificio con
+ * cruz), que aparece al acercar el mapa (opacidad ligada a --rv-pin-scale).
  */
 function servicePin(serviceId: string): L.DivIcon {
   const v = serviceVisual(serviceId);
@@ -149,7 +155,7 @@ function servicePin(serviceId: string): L.DivIcon {
       serviceSvg(serviceId, { className: "rv-pin-ico", style: "color:#fff" }) +
       `</div></div>`,
     iconSize: [30, 30],
-    iconAnchor: [15, 27],
+    iconAnchor: [15, 30],
   });
 }
 
