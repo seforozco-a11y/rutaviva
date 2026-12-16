@@ -169,18 +169,17 @@ function servicePin(serviceId: string): L.DivIcon {
  * aplica con el origen de la transformación en la punta del pin, sin
  * recalcular iconos de Leaflet (barato con pellizco, botones +/− y flyTo).
  *
- * Curva (30-nov, 9.ª ronda «se ve muy solo el mapa (pocos lugares); con el
- * tiempo esta sería la configuración ideal cuando agreguemos más lugares, por
- * lo pronto déjalo más grande el pin, no tan grande como estaba antes de este
- * último cambio — término medio de estas dos medidas»): TÉRMINO MEDIO EXACTO
- * entre la curva de la 7.ª ronda (1.5 acercado, −0.40/nivel al alejar) y la
- * de la 8.ª (techo 1.0, −0.16/nivel) en cada nivel:
- * · Tamaño: techo 1.25 en el zoom máximo (≥ 18) y DOS TRAMOS que son la media
- *   aritmética de ambas curvas — de 14 a 18 resta 0.155/nivel (17→1.145 ·
- *   16→0.99 · 15→0.835 · 14→0.68) y por debajo de 14 resta 0.28/nivel con
- *   suelo 0.075 (13→0.40 · 12→0.12); continua en 14 (ambos tramos →0.68).
- *   Cuando el mapa vuelva a llenarse de lugares, basta volver a la curva de
- *   la 8.ª ronda (techo 1.0, −0.16/nivel).
+ * Curva (15-dic, 10.ª ronda, petición de la dueña tras ver el alfiler en
+ * producción: «me gustó el tamaño de los pines al abrir la aplicación (sin
+ * hacer zoom), así está perfecto; solo quiero que al hacer zoom se hicieran
+ * un 100 % más grande de forma gradual —100 % más grandes al hacer el zoom
+ * máximo»): el tamaño de APERTURA queda INTACTO y el techo SUBE al doble.
+ * · Tamaño: z<14 INTACTO (13→0.40 · 12→0.12, suelo 0.075, apertura z14→0.68
+ *   igual que hoy) y de 14 a 19 el alfiler CRECE en línea recta 0.364/nivel
+ *   hasta el techo 2.5 en z19 (el doble del techo anterior 1.25):
+ *   15→1.044 · 16→1.408 · 17→1.772 · 18→2.136 · 19→2.5.
+ *   (Historial 30-nov, 9.ª ronda: techo 1.25 en ≥ 18 con −0.155/nivel de 14
+ *   a 18, término medio de la 7.ª y la 8.ª ronda.)
  * · Opacidad (intacta desde la 6.ª ronda, aprobada por la usuaria): 1.0
  *   hasta zoom 13; desvanecido rápido 13→12.5; desaparecen en 12.5. Pin
  *   invisible no captura toques (--rv-pin-pe: none).
@@ -190,13 +189,15 @@ function PinScaleController() {
   useEffect(() => {
     const applyScale = () => {
       const z = map.getZoom();
-      // Término medio de las curvas de la 7.ª y la 8.ª ronda (ver arriba):
-      // 14≤z<18 → 1.3 − 0.155·(18−z); z<14 → 0.68 − 0.28·(14−z).
+      // 15-dic (10.ª ronda): apertura INTACTA (z14→0.68; z<14 resta 0.28/nivel
+      // con suelo 0.075) y de 14 a 19 CRECE 0.364/nivel hasta 2.5 en z19
+      // (+100 % del techo anterior 1.25):
+      // 15→1.044 · 16→1.408 · 17→1.772 · 18→2.136 · 19→2.5.
       const scale =
-        z >= 18
-          ? 1.25
+        z >= 19
+          ? 2.5
           : z >= 14
-            ? Math.max(0.075, 1.3 - (18 - z) * 0.155)
+            ? Math.max(0.075, 0.68 + (z - 14) * 0.364)
             : Math.max(0.075, 0.68 - (14 - z) * 0.28);
       const opacity = Math.min(1, Math.max(0, (z - 12.5) / 0.5));
       const style = map.getContainer().style;
