@@ -169,17 +169,20 @@ function servicePin(serviceId: string): L.DivIcon {
  * aplica con el origen de la transformación en la punta del pin, sin
  * recalcular iconos de Leaflet (barato con pellizco, botones +/− y flyTo).
  *
- * Curva (15-dic, 10.ª ronda, petición de la dueña tras ver el alfiler en
- * producción: «me gustó el tamaño de los pines al abrir la aplicación (sin
- * hacer zoom), así está perfecto; solo quiero que al hacer zoom se hicieran
- * un 100 % más grande de forma gradual —100 % más grandes al hacer el zoom
- * máximo»): el tamaño de APERTURA queda INTACTO y el techo SUBE al doble.
+ * Curva (16-dic, 11.ª ronda, petición de la dueña tras probar el techo 2.5
+ * en producción: «me sigue pareciendo muy pequeño el pin al hacer zoom; haz
+ * el mismo procedimiento de aumento en un 50 % para verlo más grande — el
+ * pin debe aumentar solo al hacer zoom»): el MISMO procedimiento de la
+ * 10.ª ronda (apertura intacta, crecimiento gradual SOLO al hacer zoom)
+ * pero el techo SUBE OTRO 50 %.
  * · Tamaño: z<14 INTACTO (13→0.40 · 12→0.12, suelo 0.075, apertura z14→0.68
- *   igual que hoy) y de 14 a 19 el alfiler CRECE en línea recta 0.364/nivel
- *   hasta el techo 2.5 en z19 (el doble del techo anterior 1.25):
- *   15→1.044 · 16→1.408 · 17→1.772 · 18→2.136 · 19→2.5.
- *   (Historial 30-nov, 9.ª ronda: techo 1.25 en ≥ 18 con −0.155/nivel de 14
- *   a 18, término medio de la 7.ª y la 8.ª ronda.)
+ *   igual que hoy) y de 14 a 19 el alfiler CRECE en línea recta 0.614/nivel
+ *   hasta el techo 3.75 en z19 (2.5 × 1.5 = +50 % sobre el techo de la
+ *   10.ª ronda; la cabeza de 11 px pasa de 27.5 px a 41.2 px en z19):
+ *   15→1.294 · 16→1.908 · 17→2.522 · 18→3.136 · 19→3.75.
+ *   (Historial 15-dic, 10.ª ronda: techo 2.5 con +0.364/nivel, el doble del
+ *   techo anterior 1.25; 30-nov, 9.ª ronda: techo 1.25 en ≥ 18 con
+ *   −0.155/nivel de 14 a 18, término medio de la 7.ª y la 8.ª ronda.)
  * · Opacidad (intacta desde la 6.ª ronda, aprobada por la usuaria): 1.0
  *   hasta zoom 13; desvanecido rápido 13→12.5; desaparecen en 12.5. Pin
  *   invisible no captura toques (--rv-pin-pe: none).
@@ -189,15 +192,15 @@ function PinScaleController() {
   useEffect(() => {
     const applyScale = () => {
       const z = map.getZoom();
-      // 15-dic (10.ª ronda): apertura INTACTA (z14→0.68; z<14 resta 0.28/nivel
-      // con suelo 0.075) y de 14 a 19 CRECE 0.364/nivel hasta 2.5 en z19
-      // (+100 % del techo anterior 1.25):
-      // 15→1.044 · 16→1.408 · 17→1.772 · 18→2.136 · 19→2.5.
+      // 16-dic (11.ª ronda): apertura INTACTA (z14→0.68; z<14 resta 0.28/nivel
+      // con suelo 0.075) y de 14 a 19 CRECE 0.614/nivel hasta 3.75 en z19
+      // (+50 % sobre el techo 2.5 de la 10.ª ronda):
+      // 15→1.294 · 16→1.908 · 17→2.522 · 18→3.136 · 19→3.75.
       const scale =
         z >= 19
-          ? 2.5
+          ? 3.75
           : z >= 14
-            ? Math.max(0.075, 0.68 + (z - 14) * 0.364)
+            ? Math.max(0.075, 0.68 + (z - 14) * 0.614)
             : Math.max(0.075, 0.68 - (14 - z) * 0.28);
       const opacity = Math.min(1, Math.max(0, (z - 12.5) / 0.5));
       const style = map.getContainer().style;
