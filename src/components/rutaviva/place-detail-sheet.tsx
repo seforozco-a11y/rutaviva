@@ -18,6 +18,7 @@ import {
   PenLine,
   ShieldCheck,
   Star,
+  Trash2,
 } from "lucide-react";
 import {
   Drawer,
@@ -36,6 +37,16 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -180,6 +191,87 @@ function SheetBody({
     enabled: detail.kind === "singular",
     staleTime: 30 * 1000,
   });
+
+  // ---- Acciones del equipo EN LA FICHA (16-dic-2026, petición de la dueña:
+  // «Destacar» y «Eliminar» con las MISMAS funciones del menú ⋮ del panel de
+  // administración, ahora junto a «Editar lugar»). Mismos endpoints:
+  // PATCH /api/admin/places/[id] { action: feature | unfeature } y DELETE
+  // /api/admin/places/[id] (borrado definitivo con cascada, tras confirmación
+  // con el mismo aviso del panel). La seguridad sigue en el servidor: la
+  // cookie admin se valida SIEMPRE en los endpoints; este botón es solo el
+  // atajo visual.
+  const [adminBusy, setAdminBusy] = useState<"feature" | "delete" | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  // El estado de destaque llega con el detalle público (GET /api/places/[id]
+  // devuelve place.featured); al cambiar se invalida para voltear la etiqueta.
+  const isFeatured = detailQuery.data?.place.featured ?? false;
+
+  /** Mismo formato de error que el panel (readError en admin-panel.tsx). */
+  const readAdminError = async (res: Response, fallback: string): Promise<string> => {
+    try {
+      const j = (await res.json()) as { error?: string } | null;
+      return j?.error ?? fallback;
+    } catch {
+      return fallback;
+    }
+  };
+
+  /** Destacar / quitar destaque (misma función que el menú ⋮ del panel). */
+  const handleFeature = async () => {
+    setAdminBusy("feature");
+    try {
+      const res = await fetch(`/api/admin/places/${detail.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: isFeatured ? "unfeature" : "feature" }),
+      });
+      if (!res.ok) {
+        throw new Error(await readAdminError(res, "No se pudo actualizar el destaque"));
+      }
+      toast.success(isFeatured ? "Destaque quitado" : "Lugar destacado", {
+        description: detail.name,
+      });
+      // Estado OPTIMISTA del destaque en la caché del cliente: el endpoint
+      // público /api/places/[id] tiene caché en memoria de 60 s por ficha, así
+      // que un refetch inmediato traería el valor viejo y la etiqueta daría un
+      // salto hacia atrás. Escribimos el nuevo valor directamente; la siguiente
+      // lectura natural (pasado el TTL) confirma contra el servidor.
+      queryClient.setQueryData<PlaceDetailResponse>(
+        ["place-detail", detail.id],
+        (old) =>
+          old ? { ...old, place: { ...old.place, featured: !isFeatured } } : old,
+      );
+      void queryClient.invalidateQueries({ queryKey: ["places"] });
+      void queryClient.invalidateQueries({ queryKey: ["admin-overview"] });
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "No se pudo actualizar el destaque");
+    } finally {
+      setAdminBusy(null);
+    }
+  };
+
+  /** Eliminar definitivamente (misma función que el menú ⋮ del panel; pide
+      confirmación y cierra la ficha porque el lugar deja de existir). */
+  const handleDelete = async () => {
+    setAdminBusy("delete");
+    try {
+      const res = await fetch(`/api/admin/places/${detail.id}`, { method: "DELETE" });
+      if (!res.ok) {
+        throw new Error(await readAdminError(res, "No se pudo eliminar el lugar"));
+      }
+      toast.success("Lugar eliminado", {
+        description: `${detail.name} se borró definitivamente.`,
+      });
+      void queryClient.invalidateQueries({ queryKey: ["places"] });
+      void queryClient.invalidateQueries({ queryKey: ["place-detail", detail.id] });
+      void queryClient.invalidateQueries({ queryKey: ["admin-overview"] });
+      onClose();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "No se pudo eliminar el lugar");
+    } finally {
+      setAdminBusy(null);
+    }
+  };
 
   // Galería: el detalle público devuelve el arreglo YA deduplicado contra la
   // portada (la antepone SOLO si ninguna foto de la galería es la misma
@@ -329,26 +421,91 @@ function SheetBody({
       {/* Tira del equipo RutaViva (Task: edición rápida desde el mapa): SOLO
           aparece si hay sesión de administradora activa mediante el PIN. El
           público general jamás la ve. Colocada justo encima del pie fijo para
-          que siempre sea visible sin depender del scroll de las reseñas. */}
-      {isTeamSession && onEditAsAdmin && (
+          que siempre sea visible sin depender del scroll de las reseñas.
+          16-dic-2026: además de «Editar lugar», trae «Destacar» y «Eliminar»
+          con las MISMAS funciones del menú ⋮ del panel (petición de la dueña). */}
+      {isTeamSession && (
         <div
           role="region"
           aria-label="Acciones del equipo RutaViva"
-          className="mx-4 mb-1 flex shrink-0 items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2"
+          className="mx-4 mb-1 shrink-0 space-y-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2"
         >
-          <ShieldCheck className="h-4 w-4 shrink-0 text-amber-600" aria-hidden />
-          <span className="min-w-0 flex-1 truncate text-[11px] font-bold uppercase tracking-wide text-amber-800">
-            Sesión del equipo activa
-          </span>
-          <Button
-            onClick={handleEditAsAdmin}
-            className="h-9 shrink-0 gap-1.5 rounded-full bg-amber-600 px-3 text-xs font-bold text-white hover:bg-amber-700 focus-visible:outline-amber-600"
-          >
-            <PenLine className="h-3.5 w-3.5" aria-hidden />
-            Editar lugar
-          </Button>
+          <div className="flex items-center gap-2">
+            <ShieldCheck className="h-4 w-4 shrink-0 text-amber-600" aria-hidden />
+            <span className="min-w-0 flex-1 truncate text-[11px] font-bold uppercase tracking-wide text-amber-800">
+              Sesión del equipo activa
+            </span>
+            {onEditAsAdmin && (
+              <Button
+                onClick={handleEditAsAdmin}
+                className="h-9 shrink-0 gap-1.5 rounded-full bg-amber-600 px-3 text-xs font-bold text-white hover:bg-amber-700 focus-visible:outline-amber-600"
+              >
+                <PenLine className="h-3.5 w-3.5" aria-hidden />
+                Editar lugar
+              </Button>
+            )}
+          </div>
+          <div className="flex items-center gap-2">
+            <Button
+              onClick={() => void handleFeature()}
+              disabled={adminBusy !== null}
+              className="h-9 min-w-0 flex-1 gap-1.5 rounded-full border border-amber-300 bg-white px-3 text-xs font-bold text-amber-800 hover:bg-amber-100 focus-visible:outline-amber-600"
+            >
+              {adminBusy === "feature" ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
+              ) : (
+                <Star
+                  className={
+                    isFeatured
+                      ? "h-3.5 w-3.5 fill-amber-400 text-amber-400"
+                      : "h-3.5 w-3.5"
+                  }
+                  aria-hidden
+                />
+              )}
+              {isFeatured ? "Quitar destaque" : "Destacar"}
+            </Button>
+            <Button
+              onClick={() => setConfirmDelete(true)}
+              disabled={adminBusy !== null}
+              className="h-9 min-w-0 flex-1 gap-1.5 rounded-full border border-red-300 bg-white px-3 text-xs font-bold text-red-700 hover:bg-red-50 focus-visible:outline-red-600"
+            >
+              {adminBusy === "delete" ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
+              ) : (
+                <Trash2 className="h-3.5 w-3.5" aria-hidden />
+              )}
+              Eliminar
+            </Button>
+          </div>
         </div>
       )}
+
+      {/* Confirmación de eliminación: mismo aviso que el panel admin (borra
+          reseñas y fotos en cascada; irreversible). */}
+      <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
+        <AlertDialogContent className="max-w-md rounded-2xl">
+          <AlertDialogHeader>
+            <AlertDialogTitle>¿Eliminar “{detail.name}”?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Se borran también sus reseñas y fotos. Esta acción no se puede deshacer.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="h-11 rounded-xl">Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(e) => {
+                e.preventDefault();
+                setConfirmDelete(false);
+                void handleDelete();
+              }}
+              className="h-11 rounded-xl bg-red-700 font-bold text-white hover:bg-red-800"
+            >
+              Sí, eliminar
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* Pie fijo: siempre visible sin depender del scroll de las reseñas */}
       <DrawerFooter className="flex-row gap-2 border-t border-stone-100 bg-background pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3">
