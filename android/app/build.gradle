@@ -84,3 +84,6 @@ try {
 } catch(Exception e) {
     logger.info("google-services.json not found, google-services plugin not applied. Push Notifications won't work")
 }
+
+// 1.0.7 (versionCode 8): re-trigger del build tras 429 transitorio de Maven Central
+// en GitHub Actions (17-dic); sin cambios funcionales.
