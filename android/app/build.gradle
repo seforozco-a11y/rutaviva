@@ -37,8 +37,16 @@ android {
     }
     buildTypes {
         release {
-            minifyEnabled false
-            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            // Google Play (Product Requirements, feb-2027): R8 encoge, optimiza
+            // y ofusca el DEX. Hoy el DEX de esta app anda por ~3-5 MB (lejos
+            // del umbral de 10 MB que exige 25% de cobertura), así que esto es
+            // adelantarse: DEX aún más pequeño, menos RAM de código y APK más
+            // ligera. Las reglas de proguard-rules.pro conservan Capacitor
+            // intacto (el puente registra plugins por reflexión).
+            // Si el arranque fallara tras un build: volver a false — la app
+            // queda exenta del requisito por DEX < 10 MB.
+            minifyEnabled true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             // Con keystore.properties presente se firma (AAB listo para Play);
             // sin él, artefacto sin firmar (solo pruebas locales).
             if (keystorePropertiesFile.exists()) {
